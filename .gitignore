@@ -1,0 +1,75 @@
+# ---------------------------------------------------------------
+# Isletim sistemi ve editorler
+# ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ---------------------------------------------------------------
+# Flutter / Dart (mobile/)
+# Not: genel bir "lib/" kurali YAZILMAZ; Flutter kaynak kodu lib/ altindadir.
+# ---------------------------------------------------------------
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+*.iml
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/.last_build_id
+**/ios/Runner/GeneratedPluginRegistrant.*
+**/android/.gradle/
+**/android/local.properties
+**/android/app/src/main/java/io/flutter/plugins/
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+app.*.symbols
+app.*.map.json
+coverage/
+
+# ---------------------------------------------------------------
+# Python (server/)
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# ---------------------------------------------------------------
+# Hatirla: gizli ve kisisel veri — ASLA repoya girmez (repo herkese acik)
+# ---------------------------------------------------------------
+# Ortam degiskenleri ve parolalar (ornek dosya haric)
+.env
+.env.*
+!.env.example
+# Veri disa aktarimlari, yedekler, veritabani dokumleri
+exports/
+backups/
+*.age
+*.dump
+*.sql.gz
+# Imza anahtarlari ve sertifikalar
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+**/android/key.properties
+*.mobileprovision
+# Katilimci kodu–kimlik listesi (yalnizca danisman sorumlulugunda tutulur)
+kod_kimlik*
