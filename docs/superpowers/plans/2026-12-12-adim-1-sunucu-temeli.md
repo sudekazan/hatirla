@@ -168,7 +168,7 @@ Bu sözleşme Görev 4 ve 5'te uygulanır ve Adım 2'de mobil uygulama bu sözle
 
 ---
 
-### Görev 1: Sunucu iskeleti, ayarlar, sağlık ucu ve test altyapısı
+### Task 1 (Görev 1): Sunucu iskeleti, ayarlar, sağlık ucu ve test altyapısı
 
 **Dosyalar:**
 - Oluştur:
@@ -324,7 +324,7 @@ git commit -m "Sunucu: iskelet, ayarlar, saglik ucu ve test altyapisi"
 
 ---
 
-### Görev 2: Veri modeli ve ilk göç
+### Task 2 (Görev 2): Veri modeli ve ilk göç
 
 **Dosyalar:**
 - Oluştur:
@@ -419,7 +419,7 @@ git add server && git commit -m "Sunucu: veri modeli ve ilk goc"
 
 ---
 
-### Görev 3: Güvenlik yardımcıları, hizmetler ve komut satırı
+### Task 3 (Görev 3): Güvenlik yardımcıları, hizmetler ve komut satırı
 
 **Dosyalar:**
 - Oluştur:
@@ -544,7 +544,7 @@ git add server && git commit -m "Sunucu: guvenlik yardimcilari, hizmetler ve kom
 
 ---
 
-### Görev 4: Mobil API — kayıt, yetkilendirme ve `/me`
+### Task 4 (Görev 4): Mobil API — kayıt, yetkilendirme ve `/me`
 
 **Dosyalar:**
 - Oluştur:
@@ -636,7 +636,7 @@ git add server && git commit -m "Sunucu: mobil API kayit, yetkilendirme ve /me"
 
 ---
 
-### Görev 5: Mobil API — oturum gönderimi
+### Task 5 (Görev 5): Mobil API — oturum gönderimi
 
 **Dosyalar:**
 - Oluştur: `server/app/services/sessions.py`, `server/app/api/sessions.py`
@@ -721,7 +721,7 @@ git add server && git commit -m "Sunucu: mobil API oturum gonderimi"
 
 ---
 
-### Görev 6: Panel girişi
+### Task 6 (Görev 6): Panel girişi
 
 Uygularken `vectorlab-ux-skills:forms` ve `vectorlab-ux-skills:labels` becerilerine uy. Görünür etiketler kullanılır, yer tutucu etiketin yerine geçmez. Panelin görsel tasarımı Adım 4'te genişletilecek; bu adımda sade ve erişilebilir tek bir form yeterlidir.
 
@@ -801,7 +801,7 @@ git add server && git commit -m "Sunucu: panel girisi, cikis ve CSRF"
 
 ---
 
-### Görev 7: Dağıtım dosyaları ve kurulum kılavuzu
+### Task 7 (Görev 7): Dağıtım dosyaları ve kurulum kılavuzu
 
 **Dosyalar:**
 - Oluştur:
@@ -944,7 +944,7 @@ Push'tan sonra GitHub Actions'taki sunucu testlerinin yeşil olduğu kontrol edi
 
 ---
 
-### Görev 8: Sunucuya kurulum (Sudenur yapar, Claude yardım eder)
+### Task 8 (Görev 8): Sunucuya kurulum (Sudenur yapar, Claude yardım eder)
 
 Ön koşul: Oculeth sunucuyu Ubuntu 24.04 ile yeniden kurmuş olmalı (Adım 0, Görev 4'ün 5. maddesi). Claude sunucuya bağlanamaz. Komutları Sudenur `deploy/KURULUM.md` dosyasından sırayla çalıştırır, takıldığı yerde çıktıyı paylaşır.
 
