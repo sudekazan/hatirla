@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.models import User
 from app.models.choices import ROLES
 from app.security import hash_password, verify_password
+from app.text import is_clean_text
 
 MAX_FAILED_LOGINS = 5
 LOCK_MINUTES = 15
@@ -29,7 +30,10 @@ def normalize_email(email: str) -> str:
 
 
 def get_by_email(db: Session, email: str) -> User | None:
-    return db.scalar(select(User).where(User.email == normalize_email(email)))
+    email = normalize_email(email)
+    if not is_clean_text(email):
+        return None
+    return db.scalar(select(User).where(User.email == email))
 
 
 def create_user(db: Session, *, email: str, password: str, role: str) -> User:
@@ -49,7 +53,17 @@ def create_user(db: Session, *, email: str, password: str, role: str) -> User:
 
 
 def authenticate(db: Session, email: str, password: str, *, now: datetime) -> User | None:
-    user = get_by_email(db, email)
+    # Satır kilitlenir: aynı hesaba aynı anda gelen denemeler sırayla işlenir ve
+    # hatalı deneme sayacı kaybolmaz.
+    email = normalize_email(email)
+    user = None
+    if is_clean_text(email):
+        user = db.scalar(
+            select(User)
+            .where(User.email == email)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
     if user is None:
         verify_password(_DUMMY_HASH, password)
         return None

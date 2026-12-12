@@ -129,3 +129,38 @@ def test_completed_session_indices_sorted(db):
     for index in (3, 0, 1):
         add_session(db, p, d, index)
     assert completed_session_indices(db, p) == [0, 1, 3]
+
+
+def test_parallel_wrong_passwords_still_lock(db, engine):
+    """Aynı anda gelen hatalı denemeler sayacı kaybetmemeli; kilit yine devreye girmeli."""
+    import threading
+
+    from sqlalchemy.orm import sessionmaker
+
+    user = create_user(db, email="doktor@example.org", password=PASSWORD, role="clinician")
+    now = datetime(2027, 1, 5, 10, 0, tzinfo=UTC)
+    make_session = sessionmaker(bind=engine, expire_on_commit=False)
+    barrier = threading.Barrier(12)
+    errors = []
+
+    def attempt():
+        session = make_session()
+        try:
+            barrier.wait()
+            authenticate(session, "doktor@example.org", "yanlis-parola", now=now)
+        except AccountLocked:
+            pass
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+        finally:
+            session.close()
+
+    threads = [threading.Thread(target=attempt) for _ in range(12)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert errors == []
+    db.refresh(user)
+    assert user.locked_until == now + timedelta(minutes=15)

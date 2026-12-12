@@ -32,7 +32,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Hatırla",
-        docs_url="/api/docs",
+        docs_url="/api/docs" if settings.api_docs else None,
         openapi_url="/api/openapi.json",
         redoc_url=None,
         lifespan=lifespan,
@@ -42,6 +42,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.sessionmaker = sessionmaker(bind=engine, expire_on_commit=False)
     app.state.enroll_limiter = SlidingWindowLimiter(
         settings.enroll_rate_limit_per_minute, window_seconds=60
+    )
+    app.state.login_limiter = SlidingWindowLimiter(
+        settings.login_rate_limit_per_minute, window_seconds=60
     )
 
     app.add_middleware(

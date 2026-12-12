@@ -21,6 +21,7 @@ from app.services.users import AccountLocked, authenticate
 WRONG_CREDENTIALS = "E-posta veya parola hatalı."
 ACCOUNT_LOCKED = "Hesap geçici olarak kilitlendi. Lütfen 15 dakika sonra tekrar deneyin."
 STALE_FORM = "Sayfanın süresi doldu. Lütfen tekrar giriş yapın."
+TOO_MANY_ATTEMPTS = "Çok fazla giriş denemesi yapıldı. Lütfen bir dakika sonra tekrar deneyin."
 
 router = APIRouter(prefix="/panel", include_in_schema=False)
 
@@ -47,6 +48,9 @@ def login_submit(
     token: str = Form("", alias="csrf_token"),
     db: Session = Depends(get_db),
 ):
+    client_ip = request.client.host if request.client else "bilinmiyor"
+    if not request.app.state.login_limiter.hit(client_ip):
+        return _login_page(request, email=email, error=TOO_MANY_ATTEMPTS, status=429)
     try:
         check_csrf(request, token)
     except HTTPException:

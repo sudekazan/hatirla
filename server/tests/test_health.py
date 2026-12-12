@@ -25,3 +25,13 @@ def test_healthz_db_down(settings):
 def test_short_secret_key_rejected():
     with pytest.raises(ValidationError):
         Settings(database_url="postgresql+psycopg://x@y/z", secret_key="kisa")
+
+
+@pytest.mark.parametrize("bad", ["1.0", "v1.0.0", "1.0.0.0", ""])
+def test_min_app_version_must_be_semver(bad):
+    with pytest.raises(ValidationError):
+        Settings(
+            database_url="postgresql+psycopg://x@y/z",
+            secret_key="x" * 40,
+            min_app_version=bad,
+        )

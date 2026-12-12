@@ -1,6 +1,5 @@
 """API için ortak bağımlılıklar: hata biçimi, sürüm kontrolü, cihaz yetkilendirmesi."""
 
-import re
 from datetime import UTC, datetime
 
 from fastapi import Depends, HTTPException, Request
@@ -11,8 +10,9 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import Device
 from app.security import hash_token
+from app.versions import parse_version
 
-_VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:\+[0-9A-Za-z.-]+)?")
+__all__ = ["api_error", "current_device", "parse_version", "require_app_version"]
 
 _bearer = HTTPBearer(auto_error=False, description="Kayıtta verilen cihaz anahtarı")
 
@@ -20,14 +20,6 @@ _bearer = HTTPBearer(auto_error=False, description="Kayıtta verilen cihaz anaht
 def api_error(status: int, code: str) -> HTTPException:
     headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
     return HTTPException(status_code=status, detail={"code": code}, headers=headers)
-
-
-def parse_version(v: str) -> tuple[int, int, int]:
-    """'MAJOR.MINOR.PATCH' (isteğe bağlı '+derleme' eki) → sayı üçlüsü."""
-    m = _VERSION_RE.fullmatch(v.strip())
-    if m is None:
-        raise ValueError(f"Okunamayan sürüm: {v!r}")
-    return int(m[1]), int(m[2]), int(m[3])
 
 
 def require_app_version(request: Request) -> None:

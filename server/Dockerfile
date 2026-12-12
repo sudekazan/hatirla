@@ -15,4 +15,6 @@ EXPOSE 8000
 
 # Göçler her açılışta uygulanır. app dışarıya bağlantı noktası açmaz, yalnızca Caddy
 # ona ulaşır; bu yüzden --forwarded-allow-ips='*' güvenlidir.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn --factory app.main:create_app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*'"]
+# Erişim günlüğü kapalıdır: her satır katılımcının IP adresini (kişisel veri) içerirdi.
+# Hatalar yine günlüğe yazılır.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn --factory app.main:create_app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --no-access-log"]

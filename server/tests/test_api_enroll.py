@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime, time
 
 import pytest
@@ -174,3 +175,33 @@ def test_openapi_lists_api_endpoints(client):
     paths = r.json()["paths"]
     assert {"/api/v1/enroll", "/api/v1/me"} <= set(paths)
     assert "/healthz" not in paths
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {**ENROLL_BODY, "code": "K7M4\u0000QX"},
+        {**ENROLL_BODY, "code": "K7M4QX\ud800"},
+        {**ENROLL_BODY, "device_info": {**ENROLL_BODY["device_info"], "model": "Pixel\u00007"}},
+        {**ENROLL_BODY, "device_info": {**ENROLL_BODY["device_info"], "os_version": "14\ud800"}},
+    ],
+)
+def test_enroll_bad_text_is_422_not_500(client, participant, body):
+    r = client.post(
+        "/api/v1/enroll",
+        content=json.dumps(body),
+        headers={"Content-Type": "application/json"},
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_api_docs_off_by_default(client):
+    """Swagger sayfası üçüncü taraf CDN'den betik yükler; üretimde kapalıdır."""
+    assert client.get("/api/docs").status_code == 404
+    assert client.get("/api/openapi.json").status_code == 200
+
+
+def test_api_docs_can_be_enabled_for_development(settings):
+    enabled = create_app(settings.model_copy(update={"api_docs": True}))
+    with TestClient(enabled, base_url="https://testserver") as c:
+        assert c.get("/api/docs").status_code == 200

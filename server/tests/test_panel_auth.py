@@ -185,3 +185,25 @@ def test_login_with_stale_form_shows_message(client, db):
     assert "Sayfanın süresi doldu. Lütfen tekrar giriş yapın." in r.text
     assert 'value="doktor@example.org"' in r.text
     assert 'name="csrf_token"' in r.text
+
+
+def test_login_with_nul_in_email_is_400_not_500(client, db):
+    make_user(db)
+    r = login(client, "doktor\u0000@example.org", PASSWORD)
+    assert r.status_code == 400
+    assert "E-posta veya parola hatalı." in r.text
+
+
+def test_login_rate_limited_per_ip(settings, db):
+    """Her deneme argon2 ile ~64 MB bellek kullanır; tek kaynaktan gelen yağmur sınırlanır."""
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    make_user(db)
+    limited = create_app(settings.model_copy(update={"login_rate_limit_per_minute": 2}))
+    with TestClient(limited, base_url="https://testserver", follow_redirects=False) as c:
+        responses = [login(c, "doktor@example.org", "yanlis-parola") for _ in range(3)]
+        assert c.get("/panel/giris").status_code == 200  # sayfayı görmek sınırlanmaz
+    assert [r.status_code for r in responses] == [400, 400, 429]
+    assert "Çok fazla giriş denemesi yapıldı. Lütfen bir dakika sonra tekrar deneyin." in responses[2].text

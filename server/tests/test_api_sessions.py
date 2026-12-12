@@ -265,3 +265,34 @@ def test_upload_requires_token(client, participant):
     r = client.post("/api/v1/sessions", json=session_payload(1))
     assert r.status_code == 401
     assert r.json()["detail"]["code"] == "invalid_token"
+
+
+def _post_raw(client, headers, payload):
+    return client.post(
+        "/api/v1/sessions",
+        content=json.dumps(payload),
+        headers={**headers, "Content-Type": "application/json"},
+    )
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda p: p.update(gap_days=40000),  # smallint sınırının üstü
+        lambda p: p["task_runs"][0]["trials"][0].update(index=3_000_000_000),
+        lambda p: p.update(calibration={**CALIBRATION, "frames_measured": 2**31}),
+        lambda p: p["task_runs"][0].update(set_id="A\u0000"),
+        lambda p: p.update(stimulus_version="1\u0000"),
+        lambda p: p["task_runs"][0]["trials"][0].update(stimulus={"kelime": "el\u0000ma"}),
+        lambda p: p["task_runs"][0]["trials"][0].update(stimulus={"an\u0000ahtar": 1}),
+        lambda p: p["task_runs"][0]["trials"][0].update(response={"liste": ["\u0000"]}),
+        lambda p: p["task_runs"][0].update(set_id="A\ud800"),  # UTF-8'e çevrilemez
+        lambda p: p["task_runs"][0]["trials"][0].update(stimulus={"x": "\udfff"}),
+    ],
+)
+def test_out_of_range_or_bad_text_is_422_not_500(client, db, headers, mutate):
+    payload = session_payload(1)
+    mutate(payload)
+    r = _post_raw(client, headers, payload)
+    assert r.status_code == 422, r.text
+    assert count(db, StudySession) == 0

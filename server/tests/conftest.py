@@ -40,6 +40,7 @@ def settings() -> Settings:
         secret_key="test-" + "x" * 40,
         min_app_version="1.0.0",
         enroll_rate_limit_per_minute=1000,
+        login_rate_limit_per_minute=1000,
     )
 
 

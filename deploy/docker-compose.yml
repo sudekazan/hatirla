@@ -3,9 +3,18 @@
 # Yalnizca Caddy disariya baglanti noktasi acar; app ve db kapali agda kalir.
 name: hatirla
 
+# Konteyner gunlukleri dondurulur (her servis icin en fazla 3 x 10 MB); disk dolmaz,
+# eski kayitlar suresiz birikmez.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16
+    logging: *logging
     restart: unless-stopped
     environment:
       POSTGRES_USER: hatirla
@@ -21,6 +30,7 @@ services:
 
   app:
     build: ../server
+    logging: *logging
     restart: unless-stopped
     env_file: .env
     depends_on:
@@ -35,6 +45,7 @@ services:
 
   caddy:
     image: caddy:2
+    logging: *logging
     restart: unless-stopped
     ports:
       - "80:80"
