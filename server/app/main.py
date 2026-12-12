@@ -8,8 +8,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
+from app.api import router as api_router
 from app.config import Settings, get_settings
 from app.db import make_engine
+from app.ratelimit import SlidingWindowLimiter
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -31,6 +33,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker(bind=engine, expire_on_commit=False)
+    app.state.enroll_limiter = SlidingWindowLimiter(
+        settings.enroll_rate_limit_per_minute, window_seconds=60
+    )
+
+    app.include_router(api_router)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():

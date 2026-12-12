@@ -88,3 +88,26 @@ def add_session(
     db.add(session)
     db.commit()
     return session
+
+
+ENROLL_BODY = {
+    "code": "K7M4QX",
+    "device_info": {
+        "platform": "android",
+        "os_version": "14",
+        "model": "Pixel 7",
+        "app_version": "1.0.0",
+        "refresh_rate_hz": 90.0,
+    },
+}
+
+
+def enroll(client, code: str = "K7M4QX") -> str:
+    """/enroll'u çağırır ve cihaz anahtarını döner."""
+    r = client.post("/api/v1/enroll", json={**ENROLL_BODY, "code": code})
+    assert r.status_code == 200, r.text
+    return r.json()["device_token"]
+
+
+def auth(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
