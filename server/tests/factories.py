@@ -111,3 +111,58 @@ def enroll(client, code: str = "K7M4QX") -> str:
 
 def auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+def trial_payload(index: int, phase: str = "test") -> dict:
+    return {
+        "index": index,
+        "phase": phase,
+        "stimulus": {"side": "left" if index % 2 else "right", "item": index},
+        "response": {"side": "left"},
+        "correct": index % 2 == 1,
+        "onset_ms": 1000.0 + 1500.0 * index,
+        "response_ms": 1450.5 + 1500.0 * index,
+        "rt_ms": 450.5,
+        "raw_event_ms": 1449.8 + 1500.0 * index,
+        "timed_out": False,
+    }
+
+
+def session_payload(index: int = 1, **overrides) -> dict:
+    """Bir oturum gövdesi: choice_rt (3 deneme) ve object_location (2 deneme), kalibrasyonsuz."""
+    payload = {
+        "id": str(uuid.uuid4()),
+        "session_index": index,
+        "local_date": "2027-02-03",
+        "started_at": "2027-02-03T09:00:00+03:00",
+        "ended_at": "2027-02-03T09:20:00+03:00",
+        "tz_offset_minutes": 180,
+        "gap_days": None if index == 0 else 2,
+        "sleep": 4,
+        "fatigue": 2,
+        "alone": True,
+        "completed": True,
+        "stimulus_version": "1",
+        "app_version": "1.0.0",
+        "calibration": None,
+        "task_runs": [
+            {
+                "task": "choice_rt",
+                "set_id": "A",
+                "started_at": "2027-02-03T09:01:00+03:00",
+                "ended_at": "2027-02-03T09:05:00+03:00",
+                "interrupted": False,
+                "restarted": False,
+                "trials": [trial_payload(i) for i in range(3)],
+            },
+            {
+                "task": "object_location",
+                "set_id": "B",
+                "started_at": "2027-02-03T09:06:00+03:00",
+                "ended_at": "2027-02-03T09:12:00+03:00",
+                "trials": [trial_payload(i, "immediate_recall") for i in range(2)],
+            },
+        ],
+    }
+    payload.update(overrides)
+    return payload
