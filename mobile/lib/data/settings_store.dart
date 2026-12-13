@@ -24,6 +24,14 @@ class SettingsStore {
           'value': value,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
 
+  /// Uygulama bu kurulumda en az bir kez açıldı mı (veritabanıyla birlikte silinir).
+  Future<bool> getInstalled() async => await _get('installed') == '1';
+  Future<void> markInstalled() => _set('installed', '1');
+
+  /// Kayıtla ilgili bütün ayarları siler; kurulum işareti kalır.
+  Future<void> clearEnrollment() =>
+      db.delete('settings', where: 'key != ?', whereArgs: ['installed']);
+
   Future<ParticipantStatus> getStatus() async {
     final v = await _get('status');
     return v == null ? ParticipantStatus.enrolled : parseStatus(v);

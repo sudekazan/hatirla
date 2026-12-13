@@ -25,6 +25,7 @@ class EnrollController {
     if (!isValidCode(code)) return 'Kod 6 karakter olmalı.';
     try {
       final r = await api.enroll(code, await deviceInfo());
+      await settings.markInstalled();
       await tokens.write(r.deviceToken);
       await settings.setDeviceRevoked(false);
       await settings.applyServerState(r.state, now: clock.now());

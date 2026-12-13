@@ -22,6 +22,9 @@ Future<void> keepScreenOnWithWakelock(bool on) async {
   }
 }
 
+/// Yeni soru bu sürede belirir ve bu sürede dokunuş almaz (çift dokunmaya karşı).
+const Duration inputSettle = Duration(milliseconds: 400);
+
 /// Teşekkür ekranı bu kadar sonra kapanır.
 const Duration thanksShownFor = Duration(seconds: 5);
 
@@ -57,6 +60,7 @@ class _SessionScreenState extends State<SessionScreen>
   int _step = 0;
   bool _sleepAnswered = false;
   bool _finishing = false;
+  bool _answering = false;
   Timer? _closeTimer;
 
   AppController get app => widget.app;
@@ -146,25 +150,48 @@ class _SessionScreenState extends State<SessionScreen>
     }
   }
 
-  void _next() {
+  /// [from] verilirse yalnızca hâlâ o adımdaysak ilerler (iki kez çağrılmaya karşı).
+  void _next([int? from]) {
+    if (!mounted || (from != null && from != _step)) return;
     setState(() => _step++);
     _enter();
   }
 
-  Future<void> _answerSleep(int v) async {
-    await app.sessions.setAnswers(_id!, sleep: v);
-    setState(() => _sleepAnswered = true);
-    widget.cues.play(Cue.qFatigue);
+  /// Kayıt sürerken gelen ikinci dokunuşu yok sayar.
+  Future<void> _answer(Future<void> Function() write, VoidCallback then) async {
+    if (_answering) return;
+    _answering = true;
+    try {
+      await write();
+      if (mounted) then();
+    } finally {
+      _answering = false;
+    }
   }
 
-  Future<void> _answerFatigue(int v) async {
-    await app.sessions.setAnswers(_id!, fatigue: v);
-    _next();
+  Future<void> _answerSleep(int v) {
+    final at = _step;
+    return _answer(() => app.sessions.setAnswers(_id!, sleep: v), () {
+      if (at != _step || _sleepAnswered) return;
+      setState(() => _sleepAnswered = true);
+      widget.cues.play(Cue.qFatigue);
+    });
   }
 
-  Future<void> _answerAlone(bool v) async {
-    await app.sessions.setAnswers(_id!, alone: v);
-    _next();
+  Future<void> _answerFatigue(int v) {
+    final at = _step;
+    return _answer(
+      () => app.sessions.setAnswers(_id!, fatigue: v),
+      () => _next(at),
+    );
+  }
+
+  Future<void> _answerAlone(bool v) {
+    final at = _step;
+    return _answer(
+      () => app.sessions.setAnswers(_id!, alone: v),
+      () => _next(at),
+    );
   }
 
   Future<void> _finish() async {
@@ -187,6 +214,7 @@ class _SessionScreenState extends State<SessionScreen>
   @override
   Widget build(BuildContext context) {
     final step = _current;
+    final at = _step;
     final Widget body = switch (step) {
       null => const Center(child: CircularProgressIndicator()),
       PreQuestions() => _Question(
@@ -204,7 +232,7 @@ class _SessionScreenState extends State<SessionScreen>
           store: app.sessions,
           sessionId: _id!,
           cues: widget.cues,
-          done: _next,
+          done: () => _next(at),
         ),
       ),
       EndQuestion() => _Question(
@@ -223,7 +251,17 @@ class _SessionScreenState extends State<SessionScreen>
     };
     return PopScope(
       canPop: step is Thanks,
-      child: Scaffold(body: SafeArea(child: body)),
+      child: Scaffold(
+        body: SafeArea(
+          // Görev ekranlarının zamanlaması bozulmasın diye onlar sarılmaz.
+          child: step is RunTask
+              ? body
+              : _FreshInput(
+                  key: ValueKey((_step, _sleepAnswered)),
+                  child: body,
+                ),
+        ),
+      ),
     );
   }
 }
@@ -263,5 +301,39 @@ class _Question extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+/// Yeni ekranı [inputSettle] içinde belirtir; bu sırada dokunuşları almaz.
+class _FreshInput extends StatefulWidget {
+  const _FreshInput({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<_FreshInput> createState() => _FreshInputState();
+}
+
+class _FreshInputState extends State<_FreshInput>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: inputSettle,
+  )..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (context, child) => IgnorePointer(
+      ignoring: _c.isAnimating,
+      child: FadeTransition(opacity: _c, child: child),
+    ),
+    child: widget.child,
   );
 }

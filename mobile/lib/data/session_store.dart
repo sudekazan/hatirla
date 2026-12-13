@@ -303,6 +303,15 @@ class SessionStore {
     return r.single['attempts']! as int;
   }
 
+  /// Sunucuya henüz gitmemiş (açık, bekleyen ya da başarısız) oturum sayısı.
+  Future<int> unsentCount() async =>
+      Sqflite.firstIntValue(
+        await db.rawQuery(
+          "SELECT COUNT(*) FROM sessions WHERE upload_state IS NOT 'sent'",
+        ),
+      ) ??
+      0;
+
   Future<SyncSummary> syncSummary() async {
     final pending =
         Sqflite.firstIntValue(

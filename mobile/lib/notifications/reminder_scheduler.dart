@@ -13,6 +13,9 @@ import 'reminders.dart';
 /// Günlük hatırlatmaları yeniden kurar (gerçeği Görev 7'de).
 abstract interface class ReminderScheduler {
   Future<void> reschedule();
+
+  /// Bildirim izni ister; verildiyse `true`.
+  Future<bool> requestPermission();
 }
 
 class NoopReminderScheduler implements ReminderScheduler {
@@ -20,6 +23,9 @@ class NoopReminderScheduler implements ReminderScheduler {
 
   @override
   Future<void> reschedule() async {}
+
+  @override
+  Future<bool> requestPermission() async => false;
 }
 
 /// Telefonun bildirimleriyle günlük hatırlatmaları kurar.
@@ -67,6 +73,7 @@ class LocalNotificationScheduler implements ReminderScheduler {
   }
 
   /// Bildirim iznini ister (kurulumda araştırmacının yanında).
+  @override
   Future<bool> requestPermission() async {
     final android = _plugin
         .resolvePlatformSpecificImplementation<

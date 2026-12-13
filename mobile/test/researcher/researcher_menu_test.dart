@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hatirla/app.dart';
+import 'package:hatirla/app_controller.dart';
 import 'package:hatirla/core/local_date.dart';
 import 'package:hatirla/researcher/researcher_menu.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +43,19 @@ Future<void> showMenu(WidgetTester t, AppEnv e, {TimeOfDay? picked}) async {
   await t.pump();
 }
 
+Future<void> tapAction(WidgetTester t, String key) async {
+  await t.scrollUntilVisible(
+    find.byKey(Key(key)),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await t.ensureVisible(find.byKey(Key(key)));
+  await t.pump();
+  await t.tap(find.byKey(Key(key)));
+  await t.pump(const Duration(milliseconds: 100));
+  await t.pump();
+}
+
 void main() {
   testWidgets('changing daily time sets pending value and reschedules', (
     t,
@@ -52,9 +66,7 @@ void main() {
       final before = e.reminders.calls;
       await showMenu(t, e, picked: const TimeOfDay(hour: 10, minute: 45));
       expect(find.text('09:30'), findsOneWidget);
-      await t.tap(find.byKey(const Key('change-time')));
-      await t.pump(const Duration(milliseconds: 100));
-      await t.pump();
+      await tapAction(t, 'change-time');
       expect(await real(t, e.settings.getDailyTime), '10:45');
       expect(await real(t, e.settings.getPendingDailyTime), '10:45');
       expect(e.reminders.calls, before + 1);
@@ -111,9 +123,7 @@ void main() {
         await e.sessions.markFailed(id, 'validation_error');
       });
       await showMenu(t, e);
-      await t.tap(find.byKey(const Key('retry-failed')));
-      await t.pump(const Duration(milliseconds: 100));
-      await t.pump();
+      await tapAction(t, 'retry-failed');
       expect(e.fake.sessions, hasLength(1));
       expect(find.textContaining('validation_error'), findsNothing);
     });
@@ -146,6 +156,68 @@ void main() {
       await showMenu(t, e);
       expect(find.byKey(const Key('warn-revoked')), findsOneWidget);
       expect(find.byKey(const Key('warn-update')), findsOneWidget);
+    });
+  });
+
+  testWidgets('notification permission can be requested from the menu', (
+    t,
+  ) async {
+    phone(t);
+    await withClock(Clock.fixed(now), () async {
+      final e = await enrolled(t);
+      final before = e.reminders.calls;
+      await showMenu(t, e);
+      await tapAction(t, 'notify-permission');
+      expect(e.reminders.permissionRequests, 1);
+      expect(e.reminders.calls, before + 1);
+    });
+  });
+
+  testWidgets('reset enrollment asks first, then clears this phone', (t) async {
+    phone(t);
+    await withClock(Clock.fixed(now), () async {
+      final e = await enrolled(t);
+      await showMenu(t, e);
+      await tapAction(t, 'reset-enrollment');
+      expect(find.byKey(const Key('reset-confirm')), findsOneWidget);
+      expect(await real(t, e.tokens.read), isNotNull);
+      await t.tap(find.byKey(const Key('reset-confirm')));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump();
+      expect(e.app.screen, AppScreen.enroll);
+      expect(await real(t, e.tokens.read), isNull);
+    });
+  });
+
+  testWidgets('reset enrollment is refused while sessions are unsent', (
+    t,
+  ) async {
+    phone(t);
+    await withClock(Clock.fixed(now), () async {
+      final e = await enrolled(t);
+      await real(t, () async {
+        final id = await e.sessions.startSession(
+          index: 0,
+          localDate: LocalDate(2027, 1, 10),
+          startedAt: now.toUtc(),
+          tzOffsetMinutes: 180,
+          gapDays: null,
+          appVersion: '0.1.0+1',
+        );
+        await e.sessions.finishSession(
+          id,
+          endedAt: now.toUtc(),
+          completed: true,
+        );
+      });
+      e.fake.online = false;
+      await showMenu(t, e);
+      await tapAction(t, 'reset-enrollment');
+      await t.tap(find.byKey(const Key('reset-confirm')));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump();
+      expect(find.textContaining('gönderilmemiş'), findsOneWidget);
+      expect(await real(t, e.tokens.read), isNotNull);
     });
   });
 }

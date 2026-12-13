@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -28,6 +29,12 @@ class FakeServer {
   final Set<String> tokens = {};
   int? forceStatus;
   String? forceCode;
+
+  /// Sunucu yerine önündeki vekil sunucudan gelmiş gibi HTML gövdeli yanıt.
+  bool forceHtml = false;
+
+  /// Doluysa sunucu bu tamamlanana kadar yanıt vermez.
+  Completer<void>? hold;
   DateTime Function() now = () => DateTime.now().toUtc();
   final List<http.Request> requests = [];
 
@@ -64,9 +71,13 @@ class FakeServer {
   Future<http.Response> _handle(http.Request req) async {
     if (!online) throw http.ClientException('offline', req.url);
     requests.add(req);
+    if (hold != null) await hold!.future;
     if (!RegExp(r'^\d+\.\d+\.\d+(\+\S+)?$')
         .hasMatch(req.headers['X-App-Version'] ?? '')) {
       return _error(426, 'update_required');
+    }
+    if (forceStatus != null && forceHtml) {
+      return http.Response('<html>hata</html>', forceStatus!);
     }
     if (forceStatus != null) {
       if (forceStatus == 422) {

@@ -69,7 +69,18 @@ class Uploader {
           await settings.setStatus(ParticipantStatus.withdrawn);
           return UploadRunResult.stopped;
         }
-        if (status == null || status == 429 || status == 426 || status >= 500) {
+        // Kalıcı yalnızca: 409, 422 ya da API'nin kendi hata kodunu taşıyan 4xx.
+        // Vekil sunucu sayfaları, yönlendirmeler ve bozuk gövdeler geçici sayılır.
+        final permanent =
+            status == 409 ||
+            status == 422 ||
+            (status != null &&
+                status >= 400 &&
+                status < 500 &&
+                status != 429 &&
+                status != 426 &&
+                !e.code.startsWith('http_'));
+        if (!permanent) {
           if (status == 426) await settings.setUpdateRequired(true);
           final attempts = await store.attemptsOf(id) + 1;
           await store.markRetry(
@@ -79,7 +90,7 @@ class Uploader {
           );
           return UploadRunResult.someLeft;
         }
-        // 409, 422 ve diğer kalıcı hatalar: veri saklanır, otomatik yeniden denenmez.
+        // Kalıcı hata: veri saklanır, otomatik yeniden denenmez.
         await store.markFailed(id, e.code);
       }
     }

@@ -153,6 +153,44 @@ class _ResearcherMenuState extends State<ResearcherMenu> {
     return 'Sunucudan güncellendi.';
   }
 
+  Future<String?> _requestNotifications() async {
+    final granted = await app.reminders.requestPermission();
+    await app.reminders.reschedule();
+    return granted ? 'Bildirim izni verildi.' : 'Bildirim izni verilmedi.';
+  }
+
+  /// Telefon değişimi ya da yeniden kullanım için bu telefondaki kaydı siler.
+  Future<String?> _resetEnrollment() async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Bu telefondaki kayıt silinsin mi?'),
+        content: const Text(
+          'Kod ve bu telefondaki oturumlar silinir. Sunucudaki veriler kalır. '
+          'Gönderilmemiş oturum varsa silme yapılmaz.',
+        ),
+        actions: [
+          TextButton(
+            key: const Key('reset-cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            key: const Key('reset-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Kaydı sil'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return null;
+    if (!await app.resetEnrollment()) {
+      return 'Bu telefonda gönderilmemiş oturum var. Önce gönderin.';
+    }
+    if (mounted) await Navigator.of(context).maybePop();
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final info = _info;
@@ -248,6 +286,13 @@ class _ResearcherMenuState extends State<ResearcherMenu> {
                     ),
                   ),
                 const Divider(),
+                if (app.state is NeedsSetup)
+                  action(
+                    const Key('start-setup'),
+                    Icons.play_circle,
+                    "Oturum 0'ı başlat",
+                    _startSetup,
+                  ),
                 action(
                   const Key('change-time'),
                   Icons.schedule,
@@ -273,13 +318,18 @@ class _ResearcherMenuState extends State<ResearcherMenu> {
                   'Sunucudan güncelle',
                   _refreshFromServer,
                 ),
-                if (app.state is NeedsSetup)
-                  action(
-                    const Key('start-setup'),
-                    Icons.play_circle,
-                    "Oturum 0'ı başlat",
-                    _startSetup,
-                  ),
+                action(
+                  const Key('notify-permission'),
+                  Icons.notifications_active,
+                  'Bildirim izni iste',
+                  _requestNotifications,
+                ),
+                action(
+                  const Key('reset-enrollment'),
+                  Icons.delete_forever,
+                  'Bu telefondaki kaydı sil',
+                  _resetEnrollment,
+                ),
               ],
             ),
     );

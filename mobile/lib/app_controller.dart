@@ -13,7 +13,7 @@ import 'protocol/protocol.dart';
 export 'notifications/reminder_scheduler.dart'
     show ReminderScheduler, NoopReminderScheduler;
 
-enum AppScreen { enroll, setup, home, revoked, thanks }
+enum AppScreen { loading, enroll, setup, home, revoked, thanks }
 
 /// Protokol bittikten kaç gün sonra cihazdaki veri silinir (tasarım Bölüm 10).
 const int deleteLocalDataAfterDays = 7;
@@ -36,7 +36,7 @@ class AppController extends ChangeNotifier {
   final Uploader uploader;
   final ReminderScheduler reminders;
 
-  AppScreen _screen = AppScreen.enroll;
+  AppScreen _screen = AppScreen.loading;
   ProtocolState _state = const NeedsSetup();
   int _dotsDone = 0;
 
@@ -47,23 +47,63 @@ class AppController extends ChangeNotifier {
   LocalDate get _today => LocalDate.fromDateTime(clock.now());
 
   Future<void> start() async {
+    if (!await settings.getInstalled()) {
+      // Yeni kurulum: iOS anahtar zincirinde eski kurulumdan kalan anahtar silinir.
+      await tokens.clear();
+      await settings.markInstalled();
+    }
     if (await tokens.read() == null) {
       _screen = AppScreen.enroll;
       notifyListeners();
       return;
     }
+    // Önce yalnızca yerel veriyle doğru ekran; sunucu işleri sonra.
     await _finalizeStale();
+    await _compute();
+    notifyListeners();
     try {
       await settings.applyServerState(await api.me(), now: clock.now());
     } on ApiException catch (e) {
       if (e.status == 401) await settings.setDeviceRevoked(true);
       if (e.status == 426) await settings.setUpdateRequired(true);
+    } on Object {
+      // Beklenmeyen yanıt: yerel veriyle devam edilir.
     }
-    await uploader.runOnce();
-    await reminders.reschedule();
+    await _tolerant(uploader.runOnce);
+    await _tolerant(reminders.reschedule);
     await _compute();
     if (await _deleteOldData()) await _compute();
     notifyListeners();
+  }
+
+  /// Kayıttan hemen sonra. Kurulum atlanıyorsa (telefon değişimi) bildirim izni burada istenir.
+  Future<void> afterEnroll() async {
+    await start();
+    if (_screen != AppScreen.home) return;
+    await _tolerant(reminders.requestPermission);
+    await _tolerant(reminders.reschedule);
+  }
+
+  /// Bu telefondaki kaydı siler (araştırmacı menüsü). Gönderilmemiş oturum varsa reddedilir.
+  Future<bool> resetEnrollment() async {
+    if (await sessions.unsentCount() > 0) return false;
+    await tokens.clear();
+    await sessions.deleteAll();
+    await settings.clearEnrollment();
+    _state = const NeedsSetup();
+    _dotsDone = 0;
+    _screen = AppScreen.enroll;
+    notifyListeners();
+    return true;
+  }
+
+  /// Ağ ya da eklenti hatası açılışı durdurmaz.
+  Future<void> _tolerant(Future<Object?> Function() f) async {
+    try {
+      await f();
+    } on Object {
+      // Bir sonraki açılışta ya da gönderimde yeniden denenir.
+    }
   }
 
   /// Sunucuya sormadan, yerel veriden yeniden hesaplar.

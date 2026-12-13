@@ -18,8 +18,14 @@ const testDeviceInfo = DeviceInfoPayload(
 
 class CountingReminders implements ReminderScheduler {
   int calls = 0;
+  int permissionRequests = 0;
   @override
   Future<void> reschedule() async => calls++;
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return true;
+  }
 }
 
 /// Uygulamanın bütün parçaları, sahte sunucu ve bellekteki veritabanıyla.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hatirla/app_controller.dart';
@@ -210,7 +212,119 @@ void main() {
     expect(await e.sessions.records(), hasLength(16));
   });
 
+  test('starts on the loading screen, not enroll', () async {
+    final e = await AppEnv.create();
+    expect(e.app.screen, AppScreen.loading);
+  });
+
+  test('local screen is shown before the server answers', () async {
+    final e = await enrolled(
+      FakeServer(history: {0, 1, 2}, session1Date: '2027-01-17')
+        ..status = 'active',
+    );
+    await on(at, e.app.start);
+    expect(e.app.screen, AppScreen.home);
+    final fresh = AppController(
+      sessions: e.sessions,
+      settings: e.settings,
+      tokens: e.tokens,
+      api: e.api,
+      uploader: e.uploader,
+      reminders: e.reminders,
+    );
+    e.fake.hold = Completer<void>();
+    final started = on(at, fresh.start);
+    await pumpEventQueue(times: 50);
+    expect(fresh.screen, AppScreen.home);
+    e.fake.hold!.complete();
+    await started;
+    expect(fresh.screen, AppScreen.home);
+  });
+
+  test('a plugin failure on start still shows the right screen', () async {
+    final e = await enrolled();
+    final app = AppController(
+      sessions: e.sessions,
+      settings: e.settings,
+      tokens: e.tokens,
+      api: e.api,
+      uploader: e.uploader,
+      reminders: _ThrowingReminders(),
+    );
+    await on(at, app.start);
+    expect(app.screen, AppScreen.setup);
+  });
+
+  test('reinstall with a leftover keychain token starts at enroll', () async {
+    final e = await AppEnv.create();
+    await e.tokens.write('old-token'); // iOS anahtar zinciri silinmeden kalmış
+    await on(at, e.app.start);
+    expect(e.app.screen, AppScreen.enroll);
+    expect(await e.tokens.read(), isNull);
+    expect(e.fake.requests, isEmpty);
+  });
+
+  test('enroll with server history asks notification permission', () async {
+    final e = await enrolled(
+      FakeServer(history: {0, 1, 2}, session1Date: '2027-01-17')
+        ..status = 'active',
+    );
+    await on(at, e.app.afterEnroll);
+    expect(e.app.screen, AppScreen.home);
+    expect(e.reminders.permissionRequests, 1);
+  });
+
+  test('fresh enroll leaves the permission question to setup', () async {
+    final e = await enrolled();
+    await on(at, e.app.afterEnroll);
+    expect(e.app.screen, AppScreen.setup);
+    expect(e.reminders.permissionRequests, 0);
+  });
+
+  test('reset enrollment clears this phone when everything is sent', () async {
+    final e = await enrolled();
+    await on(at, e.app.start);
+    e.fake.revokedTokens.addAll(e.fake.tokens);
+    await on(at, e.app.start);
+    expect(e.app.screen, AppScreen.revoked);
+    expect(await on(at, e.app.resetEnrollment), isTrue);
+    expect(e.app.screen, AppScreen.enroll);
+    expect(await e.tokens.read(), isNull);
+    expect(await e.settings.getDeviceRevoked(), isFalse);
+    expect(await e.settings.getPinHash(), isNull);
+    expect(await e.sessions.records(), isEmpty);
+    // Aynı telefon yeniden kaydolabilir; ilk açılış silmesi tekrar çalışmaz.
+    expect(await e.enroller.enroll('K7M4QX'), isNull);
+    await on(at, e.app.start);
+    expect(e.app.screen, AppScreen.setup);
+  });
+
+  test('reset enrollment is refused while a session is unsent', () async {
+    final e = await enrolled();
+    await on(at, e.app.start);
+    final id = await e.sessions.startSession(
+      index: 0,
+      localDate: LocalDate.fromDateTime(at),
+      startedAt: at.toUtc(),
+      tzOffsetMinutes: 180,
+      gapDays: null,
+      appVersion: '0.1.0+1',
+    );
+    await e.sessions.finishSession(id, endedAt: at.toUtc(), completed: true);
+    e.fake.online = false;
+    expect(await on(at, e.app.resetEnrollment), isFalse);
+    expect(await e.tokens.read(), isNotNull);
+    expect(await e.sessions.records(), hasLength(1));
+  });
+
   test('status parsing from server', () {
     expect(parseStatus('completed'), ParticipantStatus.completed);
   });
+}
+
+class _ThrowingReminders implements ReminderScheduler {
+  @override
+  Future<void> reschedule() async => throw StateError('eklenti yok');
+  @override
+  Future<bool> requestPermission() async => throw StateError('eklenti yok');
 }

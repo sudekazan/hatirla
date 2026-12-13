@@ -177,4 +177,61 @@ void main() {
     expect(p.played, [Cue.allDone, Cue.contactResearcher]);
     expect(find.byType(ButtonStyleButton), findsNothing);
   });
+
+  testWidgets('home stays silent while a session covers it', (t) async {
+    phone(t);
+    final p = RecordingCuePlayer();
+    final state = ValueNotifier<ProtocolState>(const StartSession(4, 1));
+    final nav = GlobalKey<NavigatorState>();
+    await t.pumpWidget(
+      MaterialApp(
+        navigatorKey: nav,
+        home: ValueListenableBuilder<ProtocolState>(
+          valueListenable: state,
+          builder: (_, s, _) => HomeScreen(
+            state: s,
+            dotsDone: 3,
+            cues: p,
+            onStart: () {},
+            onUnlock: () {},
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(p.played, [Cue.homeStart]);
+    nav.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+    );
+    await t.pumpAndSettle();
+    state.value = const ResumeSession('x', 4); // uygulamaya geri dönüş
+    await t.pump();
+    state.value = const DoneToday(); // oturum bitti
+    await t.pump();
+    expect(p.played, [Cue.homeStart]);
+    nav.currentState!.pop();
+    await t.pumpAndSettle();
+    expect(p.played, [Cue.homeStart, Cue.doneToday]);
+  });
+
+  testWidgets('double tap on start opens one session', (t) async {
+    phone(t);
+    var started = 0;
+    await t.pumpWidget(
+      home(
+        const StartSession(4, 1),
+        RecordingCuePlayer(),
+        onStart: () => started++,
+      ),
+    );
+    await t.pump();
+    final c = t.getCenter(find.byKey(const Key('start')));
+    await t.tapAt(c);
+    await t.pump(const Duration(milliseconds: 80));
+    await t.tapAt(c);
+    await t.pump(const Duration(seconds: 2));
+    expect(started, 1);
+    await t.tapAt(c);
+    expect(started, 2);
+  });
 }

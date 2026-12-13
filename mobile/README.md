@@ -3,7 +3,7 @@
 Katılımcının telefonunda çalışan Flutter uygulaması (Android ve iOS).
 Bu adımda (Adım 2) kayıt, internetsiz çalışma, 14 günlük protokol,
 günlük bildirim, sesli yönergeler, kalibrasyon ve araştırmacı menüsü vardır.
-Dört görev Adım 3'te eklenecektir; şimdilik oturumda yer tutucu bir görev çalışır.
+Dört görev Adım 3'te eklenecektir; şimdilik günlük oturum yalnızca sorulardan oluşur.
 
 ## Gerekenler
 
@@ -43,8 +43,18 @@ bilgisayarın adresi `10.0.2.2`'dir:
 flutter run --dart-define=HATIRLA_API=http://10.0.2.2:8000/api/v1
 ```
 
-Gerçek bir telefonla yerel sunucuya bağlanırken `10.0.2.2` yerine bilgisayarın
-yerel ağdaki adresini yazın. Bu adresi repoya kaydetmeyin.
+Güvenlik için uygulama `http` adresini yalnızca hata ayıklama sürümünde ve yalnızca
+`localhost`, `127.0.0.1` ve `10.0.2.2` için kabul eder; başka her adres `https` olmalıdır.
+USB ile bağlı gerçek bir Android telefonu yerel sunucuya bağlamak için telefonun
+8000 numaralı kapısını bilgisayara yönlendirin:
+
+```bash
+adb reverse tcp:8000 tcp:8000
+```
+
+```bash
+flutter run --dart-define=HATIRLA_API=http://127.0.0.1:8000/api/v1
+```
 
 ## Test katılımcısı oluşturma
 

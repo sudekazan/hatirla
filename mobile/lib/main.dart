@@ -76,9 +76,12 @@ Future<void> main() async {
         child: HatirlaRoot(
           app: app,
           screenFor: (context) => switch (app.screen) {
+            AppScreen.loading => const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            ),
             AppScreen.enroll => EnrollScreen(
               controller: enroller,
-              onEnrolled: app.start,
+              onEnrolled: app.afterEnroll,
             ),
             AppScreen.setup => SetupScreen(
               app: app,

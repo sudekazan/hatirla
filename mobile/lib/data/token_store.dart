@@ -9,7 +9,14 @@ abstract interface class TokenStore {
 
 class SecureTokenStore implements TokenStore {
   SecureTokenStore([FlutterSecureStorage? storage])
-    : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? defaultStorage;
+
+  /// iOS'ta anahtar yalnızca bu cihazda kalır; yedekle başka cihaza taşınmaz.
+  static const defaultStorage = FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
 
   static const _key = 'device_token';
   final FlutterSecureStorage _storage;

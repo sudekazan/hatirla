@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../audio/cue_player.dart';
@@ -31,18 +33,56 @@ class _HomeScreenState extends State<HomeScreen> {
       widget.state is StartSession || widget.state is ResumeSession;
   Cue get _cue => _canStart ? Cue.homeStart : Cue.doneToday;
 
+  bool _shown = false;
+  bool _cuePending = false;
+  bool _startLocked = false;
+  Timer? _startUnlock;
+
+  /// Ana ekran üstünde bir oturum açıkken ses çalınmaz; ekran yeniden
+  /// görünür olduğunda bekleyen ses çalınır.
+  bool get _visible => ModalRoute.of(context)?.isCurrent ?? true;
+
+  void _cueIfVisible() {
+    if (_visible) {
+      _cuePending = false;
+      widget.cues.play(_cue);
+    } else {
+      _cuePending = true;
+    }
+  }
+
   @override
-  void initState() {
-    super.initState();
-    widget.cues.play(_cue);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_shown) {
+      _shown = true;
+      _cueIfVisible();
+    } else if (_cuePending && _visible) {
+      _cueIfVisible();
+    }
   }
 
   @override
   void didUpdateWidget(HomeScreen old) {
     super.didUpdateWidget(old);
-    if (old.state.runtimeType != widget.state.runtimeType) {
-      widget.cues.play(_cue);
-    }
+    if (old.state.runtimeType != widget.state.runtimeType) _cueIfVisible();
+  }
+
+  @override
+  void dispose() {
+    _startUnlock?.cancel();
+    super.dispose();
+  }
+
+  /// Titreyen elle çift dokunma iki oturum açmasın.
+  void _start() {
+    if (_startLocked) return;
+    _startLocked = true;
+    _startUnlock = Timer(
+      const Duration(seconds: 1),
+      () => _startLocked = false,
+    );
+    widget.onStart();
   }
 
   @override
@@ -64,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 200,
                       child: FilledButton(
                         key: const Key('start'),
-                        onPressed: widget.onStart,
+                        onPressed: _start,
                         style: FilledButton.styleFrom(
                           shape: const CircleBorder(),
                         ),

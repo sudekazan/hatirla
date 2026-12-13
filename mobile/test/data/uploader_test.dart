@@ -146,6 +146,27 @@ void main() {
     expect(e.fake.requests, isEmpty);
   });
 
+  test('non-API 404 from a proxy retries instead of failing', () async {
+    final e = await env();
+    final id = await e.finished(1);
+    e.fake
+      ..forceStatus = 404
+      ..forceHtml = true;
+    expect(await e.run(), UploadRunResult.someLeft);
+    expect((await e.store.syncSummary()).failed, isEmpty);
+    expect(await e.store.attemptsOf(id), 1);
+  });
+
+  test('API 4xx with an error code is permanent', () async {
+    final e = await env();
+    await e.finished(1);
+    e.fake
+      ..forceStatus = 400
+      ..forceCode = 'bad_session';
+    expect(await e.run(), UploadRunResult.allSent);
+    expect((await e.store.syncSummary()).failed, [(1, 'bad_session')]);
+  });
+
   test('409 fails one session and continues with the next', () async {
     final e = await env();
     await e.finished(1);

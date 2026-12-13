@@ -242,4 +242,90 @@ void main() {
       expect(calls, [true, false]);
     });
   });
+
+  Future<(AppEnv, RecordingCuePlayer)> openSession(
+    WidgetTester t,
+    DateTime now,
+  ) async {
+    final e = await readyIn(t, now);
+    final p = RecordingCuePlayer();
+    await t.pumpWidget(
+      HatirlaApp(
+        home: SessionScreen(
+          app: e.app,
+          start: e.app.state,
+          cues: p,
+          keepScreenOn: (_) async {},
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    return (e, p);
+  }
+
+  Future<Map<String, Object?>> payloadOf(WidgetTester t, AppEnv e, int i) =>
+      real(t, () async {
+        final rec = (await e.sessions.records()).firstWhere(
+          (r) => r.index == i,
+        );
+        return e.sessions.uploadPayload(rec.id);
+      });
+
+  Future<void> doubleTap(WidgetTester t, String key) async {
+    final c = t.getCenter(find.byKey(Key(key)));
+    await t.tapAt(c);
+    await t.pump(const Duration(milliseconds: 80));
+    await t.tapAt(c);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('double tap on sleep does not also answer fatigue', (t) async {
+    phone(t);
+    final now = DateTime(2027, 1, 6, 9, 40);
+    await withClock(Clock.fixed(now), () async {
+      final (e, p) = await openSession(t, now);
+      await doubleTap(t, 'face-4');
+      final payload = await payloadOf(t, e, 1);
+      expect((payload['sleep'], payload['fatigue']), (4, null));
+      expect(find.byKey(const Key('face-4')), findsOneWidget);
+      expect(p.played.last, Cue.qFatigue);
+    });
+  });
+
+  testWidgets('double tap on fatigue does not also answer alone', (t) async {
+    phone(t);
+    final now = DateTime(2027, 1, 6, 9, 40);
+    await withClock(Clock.fixed(now), () async {
+      final (e, _) = await openSession(t, now);
+      await t.tap(find.byKey(const Key('face-4')));
+      await t.pumpAndSettle();
+      await t.pump(const Duration(seconds: 1));
+      final c = t.getCenter(find.byKey(const Key('face-2')));
+      await t.tapAt(c);
+      await t.pump(const Duration(milliseconds: 80));
+      await t.tapAt(t.getCenter(find.byKey(const Key('alone'))));
+      await t.pumpAndSettle();
+      final payload = await payloadOf(t, e, 1);
+      expect((payload['fatigue'], payload['alone']), (2, null));
+      expect(find.byKey(const Key('alone')), findsOneWidget);
+    });
+  });
+
+  testWidgets('double tap on the last answer still shows thanks', (t) async {
+    phone(t);
+    final now = DateTime(2027, 1, 6, 9, 40);
+    await withClock(Clock.fixed(now), () async {
+      await openSession(t, now);
+      await t.tap(find.byKey(const Key('face-4')));
+      await t.pumpAndSettle();
+      await t.pump(const Duration(seconds: 1));
+      await t.tap(find.byKey(const Key('face-2')));
+      await t.pumpAndSettle();
+      await t.pump(const Duration(seconds: 1));
+      await doubleTap(t, 'alone');
+      expect(find.bySemanticsLabel('Teşekkürler'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await t.pump(const Duration(seconds: 10));
+    });
+  });
 }
