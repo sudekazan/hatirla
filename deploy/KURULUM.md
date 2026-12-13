@@ -2,6 +2,8 @@
 
 Bu kılavuz, Hatırla sunucusunu boş bir Ubuntu 24.04 sunucusuna HTTPS ile kurar. Komutlar sırayla, her biri kendi kutusunda verilmiştir.
 
+> **Şu anki yayın bu kılavuzla yapılmıyor.** Bitirme aşamasında Hatırla, başka sitelerin de çalıştığı ve ayarları özel `sunucu` reposunda tutulan bir sunucuda, oradaki ortak Caddy'nin arkasında çalışır. İmajı bu repodaki `image` iş akışı üretir (`ghcr.io/sudekazan/hatirla`). Servis tanımı, alan adı kuralı ve gizli bilgiler `sunucu` reposundadır. Bu kılavuz, Hatırla'nın kendi başına boş bir sunucuya kurulacağı durum için duruyor; örneğin Aşama 2'de ayrı bir sunucuya geçilirse.
+
 Kılavuzda kullanılan yer tutucular:
 
 | Yer tutucu | Anlamı |
