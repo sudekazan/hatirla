@@ -7,9 +7,9 @@ const int maxProtocolDays = 21;
 enum ParticipantStatus { enrolled, active, completed, expired, withdrawn }
 
 ParticipantStatus parseStatus(String s) => ParticipantStatus.values.firstWhere(
-      (v) => v.name == s,
-      orElse: () => throw ArgumentError.value(s, 's', 'Bilinmeyen durum'),
-    );
+  (v) => v.name == s,
+  orElse: () => throw ArgumentError.value(s, 's', 'Bilinmeyen durum'),
+);
 
 /// Protokol hesabı için bir yerel oturumun özeti.
 class SessionRecord {
@@ -68,15 +68,15 @@ class Withdrawn extends ProtocolState {
 
 /// Bugünden önce başlamış ve kapanmamış oturumların kimlikleri.
 List<String> sessionsToFinalize(LocalDate today, List<SessionRecord> local) => [
-      for (final s in local)
-        if (!s.finalized && s.localDate < today) s.id,
-    ];
+  for (final s in local)
+    if (!s.finalized && s.localDate < today) s.id,
+];
 
 /// Ana ekrandaki noktalar: 1–14 arası dolu sıra sayısı.
 int dailyDoneCount(List<SessionRecord> local, Set<int> serverIndices) => {
-      ...local.map((s) => s.index),
-      ...serverIndices,
-    }.where((i) => i >= 1 && i <= lastDailySession).length;
+  ...local.map((s) => s.index),
+  ...serverIndices,
+}.where((i) => i >= 1 && i <= lastDailySession).length;
 
 ProtocolState computeProtocolState({
   required LocalDate today,
@@ -101,11 +101,15 @@ ProtocolState computeProtocolState({
   if (!indices.contains(0)) return const NeedsSetup();
 
   for (final s in local) {
-    if (!s.finalized && s.localDate == today) return ResumeSession(s.id, s.index);
+    if (!s.finalized && s.localDate == today) {
+      return ResumeSession(s.id, s.index);
+    }
   }
 
   if (local.isNotEmpty) {
-    final latest = local.map((s) => s.localDate).reduce((a, b) => a > b ? a : b);
+    final latest = local
+        .map((s) => s.localDate)
+        .reduce((a, b) => a > b ? a : b);
     if (latest >= today) return const DoneToday();
   }
 
@@ -113,10 +117,13 @@ ProtocolState computeProtocolState({
   if (next > closingSession) return const Finished();
 
   final previous = local.where((s) => s.index == next - 1);
-  final gap = previous.isEmpty ? null : previous.first.localDate.daysUntil(today);
+  final gap = previous.isEmpty
+      ? null
+      : previous.first.localDate.daysUntil(today);
   if (next == closingSession) return StartSession(closingSession, gap);
 
-  final day1 = session1Date ??
+  final day1 =
+      session1Date ??
       local.where((s) => s.index == 1).map((s) => s.localDate).firstOrNull;
   if (next >= 2 && day1 != null && day1.daysUntil(today) >= maxProtocolDays) {
     return const Expired();

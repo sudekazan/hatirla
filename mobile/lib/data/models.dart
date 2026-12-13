@@ -37,7 +37,8 @@ class CalibrationSummary {
     required this.framesMeasured,
   });
 
-  factory CalibrationSummary.fromJson(Map<String, Object?> j) => CalibrationSummary(
+  factory CalibrationSummary.fromJson(Map<String, Object?> j) =>
+      CalibrationSummary(
         refreshRateHz: (j['refresh_rate_hz'] as num).toDouble(),
         frameIntervalMeanMs: (j['frame_interval_mean_ms'] as num).toDouble(),
         frameIntervalSdMs: (j['frame_interval_sd_ms'] as num).toDouble(),
@@ -52,17 +53,21 @@ class CalibrationSummary {
   final int framesMeasured;
 
   Map<String, Object> toJson() => {
-        'refresh_rate_hz': refreshRateHz,
-        'frame_interval_mean_ms': frameIntervalMeanMs,
-        'frame_interval_sd_ms': frameIntervalSdMs,
-        'frame_interval_max_ms': frameIntervalMaxMs,
-        'frames_measured': framesMeasured,
-      };
+    'refresh_rate_hz': refreshRateHz,
+    'frame_interval_mean_ms': frameIntervalMeanMs,
+    'frame_interval_sd_ms': frameIntervalSdMs,
+    'frame_interval_max_ms': frameIntervalMaxMs,
+    'frames_measured': framesMeasured,
+  };
 }
 
 /// Araştırmacı menüsündeki gönderim özeti.
 class SyncSummary {
-  const SyncSummary({required this.pending, required this.failed, this.lastSentAt});
+  const SyncSummary({
+    required this.pending,
+    required this.failed,
+    this.lastSentAt,
+  });
 
   final int pending;
   final List<(int index, String code)> failed;

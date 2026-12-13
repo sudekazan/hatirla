@@ -47,7 +47,12 @@ class SessionStore {
     return id;
   }
 
-  Future<void> setAnswers(String id, {int? sleep, int? fatigue, bool? alone}) async {
+  Future<void> setAnswers(
+    String id, {
+    int? sleep,
+    int? fatigue,
+    bool? alone,
+  }) async {
     final values = <String, Object?>{
       'sleep': ?sleep,
       'fatigue': ?fatigue,
@@ -58,8 +63,11 @@ class SessionStore {
   }
 
   Future<void> setCalibration(String id, CalibrationSummary c) => db.update(
-      'sessions', {'calibration_json': jsonEncode(c.toJson())},
-      where: 'id = ?', whereArgs: [id]);
+    'sessions',
+    {'calibration_json': jsonEncode(c.toJson())},
+    where: 'id = ?',
+    whereArgs: [id],
+  );
 
   Future<int> startTaskRun(
     String sessionId, {
@@ -67,65 +75,78 @@ class SessionStore {
     required String setId,
     required DateTime startedAt,
     bool restarted = false,
-  }) =>
-      db.insert('task_runs', {
-        'session_id': sessionId,
-        'task': task,
-        'set_id': setId,
-        'started_at': isoUtc(startedAt),
-        'restarted': _b(restarted),
-      });
+  }) => db.insert('task_runs', {
+    'session_id': sessionId,
+    'task': task,
+    'set_id': setId,
+    'started_at': isoUtc(startedAt),
+    'restarted': _b(restarted),
+  });
 
   Future<void> addTrial(int runId, TrialRecord t) => db.insert('trials', {
-        'run_id': runId,
-        'trial_index': t.index,
-        'phase': t.phase,
-        'stimulus_json': jsonEncode(t.stimulus),
-        'response_json': t.response == null ? null : jsonEncode(t.response),
-        'correct': t.correct == null ? null : _b(t.correct!),
-        'onset_ms': t.onsetMs,
-        'response_ms': t.responseMs,
-        'rt_ms': t.rtMs,
-        'raw_event_ms': t.rawEventMs,
-        'timed_out': _b(t.timedOut),
-      });
+    'run_id': runId,
+    'trial_index': t.index,
+    'phase': t.phase,
+    'stimulus_json': jsonEncode(t.stimulus),
+    'response_json': t.response == null ? null : jsonEncode(t.response),
+    'correct': t.correct == null ? null : _b(t.correct!),
+    'onset_ms': t.onsetMs,
+    'response_ms': t.responseMs,
+    'rt_ms': t.rtMs,
+    'raw_event_ms': t.rawEventMs,
+    'timed_out': _b(t.timedOut),
+  });
 
-  Future<void> endTaskRun(int runId, {required DateTime endedAt, bool interrupted = false}) =>
-      db.update('task_runs', {'ended_at': isoUtc(endedAt), 'interrupted': _b(interrupted)},
-          where: 'id = ?', whereArgs: [runId]);
+  Future<void> endTaskRun(
+    int runId, {
+    required DateTime endedAt,
+    bool interrupted = false,
+  }) => db.update(
+    'task_runs',
+    {'ended_at': isoUtc(endedAt), 'interrupted': _b(interrupted)},
+    where: 'id = ?',
+    whereArgs: [runId],
+  );
 
-  Future<void> finishSession(String id, {required DateTime endedAt, required bool completed}) =>
-      db.update(
-          'sessions',
-          {
-            'ended_at': isoUtc(endedAt),
-            'completed': _b(completed),
-            'finalized': 1,
-            'upload_state': 'pending',
-            'attempts': 0,
-            'next_attempt_at': _ms(endedAt),
-          },
-          where: 'id = ?',
-          whereArgs: [id]);
+  Future<void> finishSession(
+    String id, {
+    required DateTime endedAt,
+    required bool completed,
+  }) => db.update(
+    'sessions',
+    {
+      'ended_at': isoUtc(endedAt),
+      'completed': _b(completed),
+      'finalized': 1,
+      'upload_state': 'pending',
+      'attempts': 0,
+      'next_attempt_at': _ms(endedAt),
+    },
+    where: 'id = ?',
+    whereArgs: [id],
+  );
 
   /// Önceki günden kalan yarım oturumu kapatır ve kuyruğa alır.
   Future<void> finalizeStale(String id, {required DateTime now}) => db.update(
-      'sessions',
-      {
-        'ended_at': null,
-        'completed': 0,
-        'finalized': 1,
-        'upload_state': 'pending',
-        'attempts': 0,
-        'next_attempt_at': _ms(now),
-      },
-      where: 'id = ?',
-      whereArgs: [id]);
+    'sessions',
+    {
+      'ended_at': null,
+      'completed': 0,
+      'finalized': 1,
+      'upload_state': 'pending',
+      'attempts': 0,
+      'next_attempt_at': _ms(now),
+    },
+    where: 'id = ?',
+    whereArgs: [id],
+  );
 
   Future<List<SessionRecord>> records() async {
-    final rows = await db.query('sessions',
-        columns: ['id', 'session_index', 'local_date', 'completed', 'finalized'],
-        orderBy: 'session_index');
+    final rows = await db.query(
+      'sessions',
+      columns: ['id', 'session_index', 'local_date', 'completed', 'finalized'],
+      orderBy: 'session_index',
+    );
     return [
       for (final r in rows)
         SessionRecord(
@@ -140,13 +161,25 @@ class SessionStore {
 
   /// Oturumu sunucunun `SessionUpload` biçimine çevirir.
   Future<Map<String, Object?>> uploadPayload(String id) async {
-    final s = (await db.query('sessions', where: 'id = ?', whereArgs: [id])).single;
-    final runs =
-        await db.query('task_runs', where: 'session_id = ?', whereArgs: [id], orderBy: 'id');
+    final s = (await db.query(
+      'sessions',
+      where: 'id = ?',
+      whereArgs: [id],
+    )).single;
+    final runs = await db.query(
+      'task_runs',
+      where: 'session_id = ?',
+      whereArgs: [id],
+      orderBy: 'id',
+    );
     final taskRuns = <Map<String, Object?>>[];
     for (final run in runs) {
-      final trials = await db.query('trials',
-          where: 'run_id = ?', whereArgs: [run['id']], orderBy: 'trial_index');
+      final trials = await db.query(
+        'trials',
+        where: 'run_id = ?',
+        whereArgs: [run['id']],
+        orderBy: 'trial_index',
+      );
       taskRuns.add({
         'task': run['task'],
         'set_id': run['set_id'],
@@ -160,8 +193,9 @@ class SessionStore {
               'index': t['trial_index'],
               'phase': t['phase'],
               'stimulus': jsonDecode(t['stimulus_json']! as String),
-              'response':
-                  t['response_json'] == null ? null : jsonDecode(t['response_json']! as String),
+              'response': t['response_json'] == null
+                  ? null
+                  : jsonDecode(t['response_json']! as String),
               'correct': _nb(t['correct']),
               'onset_ms': t['onset_ms'],
               'response_ms': t['response_ms'],
@@ -194,59 +228,88 @@ class SessionStore {
   }
 
   Future<List<String>> dueUploads(DateTime now) async {
-    final rows = await db.query('sessions',
-        columns: ['id'],
-        where: "upload_state = 'pending' AND next_attempt_at <= ?",
-        whereArgs: [_ms(now)],
-        orderBy: 'session_index');
+    final rows = await db.query(
+      'sessions',
+      columns: ['id'],
+      where: "upload_state = 'pending' AND next_attempt_at <= ?",
+      whereArgs: [_ms(now)],
+      orderBy: 'session_index',
+    );
     return [for (final r in rows) r['id']! as String];
   }
 
   Future<void> markSent(String id, DateTime at) => db.update(
-      'sessions', {'upload_state': 'sent', 'sent_at': isoUtc(at), 'upload_error': null},
-      where: 'id = ?', whereArgs: [id]);
+    'sessions',
+    {'upload_state': 'sent', 'sent_at': isoUtc(at), 'upload_error': null},
+    where: 'id = ?',
+    whereArgs: [id],
+  );
 
-  Future<void> markRetry(String id, {required DateTime next, required int attempts}) =>
-      db.update('sessions', {'next_attempt_at': _ms(next), 'attempts': attempts},
-          where: 'id = ?', whereArgs: [id]);
+  Future<void> markRetry(
+    String id, {
+    required DateTime next,
+    required int attempts,
+  }) => db.update(
+    'sessions',
+    {'next_attempt_at': _ms(next), 'attempts': attempts},
+    where: 'id = ?',
+    whereArgs: [id],
+  );
 
   Future<void> markFailed(String id, String code) => db.update(
-      'sessions', {'upload_state': 'failed', 'upload_error': code},
-      where: 'id = ?', whereArgs: [id]);
+    'sessions',
+    {'upload_state': 'failed', 'upload_error': code},
+    where: 'id = ?',
+    whereArgs: [id],
+  );
 
   /// Kalıcı hata almış oturumları yeniden kuyruğa koyar; kaç tane olduğunu döndürür.
-  Future<int> requeueFailed(DateTime now) => db.update(
-      'sessions',
-      {'upload_state': 'pending', 'upload_error': null, 'attempts': 0, 'next_attempt_at': _ms(now)},
-      where: "upload_state = 'failed'");
+  Future<int> requeueFailed(DateTime now) => db.update('sessions', {
+    'upload_state': 'pending',
+    'upload_error': null,
+    'attempts': 0,
+    'next_attempt_at': _ms(now),
+  }, where: "upload_state = 'failed'");
 
   Future<int> attemptsOf(String id) async {
-    final r = await db.query('sessions', columns: ['attempts'], where: 'id = ?', whereArgs: [id]);
+    final r = await db.query(
+      'sessions',
+      columns: ['attempts'],
+      where: 'id = ?',
+      whereArgs: [id],
+    );
     return r.single['attempts']! as int;
   }
 
   Future<SyncSummary> syncSummary() async {
-    final pending = Sqflite.firstIntValue(
-            await db.rawQuery("SELECT COUNT(*) FROM sessions WHERE upload_state = 'pending'")) ??
+    final pending =
+        Sqflite.firstIntValue(
+          await db.rawQuery(
+            "SELECT COUNT(*) FROM sessions WHERE upload_state = 'pending'",
+          ),
+        ) ??
         0;
-    final failed = await db.query('sessions',
-        columns: ['session_index', 'upload_error'],
-        where: "upload_state = 'failed'",
-        orderBy: 'session_index');
+    final failed = await db.query(
+      'sessions',
+      columns: ['session_index', 'upload_error'],
+      where: "upload_state = 'failed'",
+      orderBy: 'session_index',
+    );
     final last = await db.rawQuery("SELECT MAX(sent_at) AS m FROM sessions");
     final m = last.single['m'] as String?;
     return SyncSummary(
       pending: pending,
       failed: [
-        for (final r in failed) (r['session_index']! as int, (r['upload_error'] as String?) ?? ''),
+        for (final r in failed)
+          (r['session_index']! as int, (r['upload_error'] as String?) ?? ''),
       ],
       lastSentAt: m == null ? null : DateTime.parse(m),
     );
   }
 
   Future<void> deleteAll() => db.transaction((txn) async {
-        await txn.delete('trials');
-        await txn.delete('task_runs');
-        await txn.delete('sessions');
-      });
+    await txn.delete('trials');
+    await txn.delete('task_runs');
+    await txn.delete('sessions');
+  });
 }

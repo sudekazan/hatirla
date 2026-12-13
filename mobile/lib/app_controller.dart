@@ -1,0 +1,126 @@
+import 'package:clock/clock.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/local_date.dart';
+import 'data/session_store.dart';
+import 'data/settings_store.dart';
+import 'data/token_store.dart';
+import 'data/uploader.dart';
+import 'net/api_client.dart';
+import 'notifications/reminder_scheduler.dart';
+import 'protocol/protocol.dart';
+
+export 'notifications/reminder_scheduler.dart'
+    show ReminderScheduler, NoopReminderScheduler;
+
+enum AppScreen { enroll, setup, home, revoked, thanks }
+
+/// Protokol bittikten kaç gün sonra cihazdaki veri silinir (tasarım Bölüm 10).
+const int deleteLocalDataAfterDays = 7;
+
+/// Açılış işleri ve hangi ekranın gösterileceği.
+class AppController extends ChangeNotifier {
+  AppController({
+    required this.sessions,
+    required this.settings,
+    required this.tokens,
+    required this.api,
+    required this.uploader,
+    required this.reminders,
+  });
+
+  final SessionStore sessions;
+  final SettingsStore settings;
+  final TokenStore tokens;
+  final ApiClient api;
+  final Uploader uploader;
+  final ReminderScheduler reminders;
+
+  AppScreen _screen = AppScreen.enroll;
+  ProtocolState _state = const NeedsSetup();
+  int _dotsDone = 0;
+
+  AppScreen get screen => _screen;
+  ProtocolState get state => _state;
+  int get dotsDone => _dotsDone;
+
+  LocalDate get _today => LocalDate.fromDateTime(clock.now());
+
+  Future<void> start() async {
+    if (await tokens.read() == null) {
+      _screen = AppScreen.enroll;
+      notifyListeners();
+      return;
+    }
+    await _finalizeStale();
+    try {
+      await settings.applyServerState(await api.me(), now: clock.now());
+    } on ApiException catch (e) {
+      if (e.status == 401) await settings.setDeviceRevoked(true);
+      if (e.status == 426) await settings.setUpdateRequired(true);
+    }
+    await uploader.runOnce();
+    await reminders.reschedule();
+    await _compute();
+    if (await _deleteOldData()) await _compute();
+    notifyListeners();
+  }
+
+  /// Sunucuya sormadan, yerel veriden yeniden hesaplar.
+  Future<void> refresh() async {
+    if (await tokens.read() == null) {
+      _screen = AppScreen.enroll;
+    } else {
+      await _finalizeStale();
+      await _compute();
+    }
+    notifyListeners();
+  }
+
+  Future<void> _finalizeStale() async {
+    final now = clock.now();
+    for (final id in sessionsToFinalize(
+      LocalDate.fromDateTime(now),
+      await sessions.records(),
+    )) {
+      await sessions.finalizeStale(id, now: now);
+    }
+  }
+
+  Future<void> _compute() async {
+    final local = await sessions.records();
+    final server = await settings.getServerIndices();
+    _state = computeProtocolState(
+      today: _today,
+      local: local,
+      serverIndices: server,
+      session1Date: await settings.getSession1Date(),
+      status: await settings.getStatus(),
+    );
+    _dotsDone = dailyDoneCount(local, server);
+    _screen = await settings.getDeviceRevoked()
+        ? AppScreen.revoked
+        : switch (_state) {
+            Withdrawn() || Finished() || Expired() => AppScreen.thanks,
+            NeedsSetup() => AppScreen.setup,
+            ResumeSession(index: 0) => AppScreen.setup,
+            _ => AppScreen.home,
+          };
+  }
+
+  /// Protokol bitmiş, her şey gönderilmiş ve son oturumdan 7 gün geçmişse yerel veriyi siler.
+  Future<bool> _deleteOldData() async {
+    if (_state is! Finished && _state is! Expired && _state is! Withdrawn) {
+      return false;
+    }
+    final local = await sessions.records();
+    if (local.isEmpty) return false;
+    final summary = await sessions.syncSummary();
+    if (summary.pending > 0 || summary.failed.isNotEmpty) return false;
+    if (local.any((s) => !s.finalized)) return false;
+    final last = local.map((s) => s.localDate).reduce((a, b) => a > b ? a : b);
+    if (last.daysUntil(_today) < deleteLocalDataAfterDays) return false;
+    await sessions.deleteAll();
+    return true;
+  }
+}

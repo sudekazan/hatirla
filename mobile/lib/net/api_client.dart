@@ -8,8 +8,10 @@ import '../core/local_date.dart';
 import '../data/token_store.dart';
 import '../protocol/protocol.dart';
 
-const String apiBase = String.fromEnvironment('HATIRLA_API',
-    defaultValue: 'https://hatirla.sudenurkazan.com.tr/api/v1');
+const String apiBase = String.fromEnvironment(
+  'HATIRLA_API',
+  defaultValue: 'https://hatirla.sudenurkazan.com.tr/api/v1',
+);
 
 const _debugHttpHosts = {'localhost', '127.0.0.1', '10.0.2.2'};
 
@@ -18,7 +20,9 @@ Uri checkedApiBase(String raw, {required bool debug}) {
   final uri = Uri.parse(raw);
   if (uri.host.isEmpty) throw ArgumentError.value(raw, 'raw', 'Adres eksik');
   if (uri.scheme == 'https') return uri;
-  if (uri.scheme == 'http' && debug && _debugHttpHosts.contains(uri.host)) return uri;
+  if (uri.scheme == 'http' && debug && _debugHttpHosts.contains(uri.host)) {
+    return uri;
+  }
   throw ArgumentError.value(raw, 'raw', 'Yalnızca https kabul edilir');
 }
 
@@ -38,12 +42,12 @@ class DeviceInfoPayload {
   final double? refreshRateHz;
 
   Map<String, Object?> toJson() => {
-        'platform': platform,
-        'os_version': osVersion,
-        'model': model,
-        'app_version': appVersion,
-        'refresh_rate_hz': ?refreshRateHz,
-      };
+    'platform': platform,
+    'os_version': osVersion,
+    'model': model,
+    'app_version': appVersion,
+    'refresh_rate_hz': ?refreshRateHz,
+  };
 }
 
 /// `/enroll` ve `/me` cevabındaki katılımcı durumu.
@@ -112,8 +116,14 @@ class ApiClient {
 
   Uri _url(String path) => baseUrl.replace(path: '${baseUrl.path}$path');
 
-  Future<Map<String, String>> _headers({required bool auth, bool json = false}) async {
-    final h = <String, String>{'X-App-Version': appVersion, 'Accept': 'application/json'};
+  Future<Map<String, String>> _headers({
+    required bool auth,
+    bool json = false,
+  }) async {
+    final h = <String, String>{
+      'X-App-Version': appVersion,
+      'Accept': 'application/json',
+    };
     if (json) h['Content-Type'] = 'application/json; charset=utf-8';
     if (auth) {
       final token = await tokens.read();
@@ -123,7 +133,9 @@ class ApiClient {
     return h;
   }
 
-  Future<Map<String, Object?>> _send(Future<http.Response> Function() request) async {
+  Future<Map<String, Object?>> _send(
+    Future<http.Response> Function() request,
+  ) async {
     final http.Response res;
     try {
       res = await request().timeout(timeout);
@@ -140,7 +152,9 @@ class ApiClient {
     } on FormatException {
       body = null;
     }
-    if (res.statusCode >= 200 && res.statusCode < 300 && body is Map<String, Object?>) {
+    if (res.statusCode >= 200 &&
+        res.statusCode < 300 &&
+        body is Map<String, Object?>) {
       return body;
     }
     throw ApiException(res.statusCode, _errorCode(res.statusCode, body));
@@ -149,7 +163,9 @@ class ApiClient {
   String _errorCode(int status, Object? body) {
     if (body is Map) {
       final detail = body['detail'];
-      if (detail is Map && detail['code'] is String) return detail['code'] as String;
+      if (detail is Map && detail['code'] is String) {
+        return detail['code'] as String;
+      }
       if (status == 422 && detail is List) return 'validation_error';
     }
     return 'http_$status';
@@ -157,21 +173,33 @@ class ApiClient {
 
   Future<EnrollResult> enroll(String code, DeviceInfoPayload info) async {
     final headers = await _headers(auth: false, json: true);
-    final j = await _send(() => _client.post(_url('/enroll'),
-        headers: headers, body: jsonEncode({'code': code, 'device_info': info.toJson()})));
+    final j = await _send(
+      () => _client.post(
+        _url('/enroll'),
+        headers: headers,
+        body: jsonEncode({'code': code, 'device_info': info.toJson()}),
+      ),
+    );
     return EnrollResult(j['device_token']! as String, ServerState.fromJson(j));
   }
 
   Future<ServerState> me() async {
     final headers = await _headers(auth: true);
-    return ServerState.fromJson(await _send(() => _client.get(_url('/me'), headers: headers)));
+    return ServerState.fromJson(
+      await _send(() => _client.get(_url('/me'), headers: headers)),
+    );
   }
 
   /// Oturumu gönderir; sunucunun kaydettiği deneme sayısını döner.
   Future<int> uploadSession(Map<String, Object?> payload) async {
     final headers = await _headers(auth: true, json: true);
     final j = await _send(
-        () => _client.post(_url('/sessions'), headers: headers, body: jsonEncode(payload)));
+      () => _client.post(
+        _url('/sessions'),
+        headers: headers,
+        body: jsonEncode(payload),
+      ),
+    );
     return j['trial_count']! as int;
   }
 }

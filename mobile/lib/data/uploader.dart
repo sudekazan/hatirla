@@ -72,7 +72,11 @@ class Uploader {
         if (status == null || status == 429 || status == 426 || status >= 500) {
           if (status == 426) await settings.setUpdateRequired(true);
           final attempts = await store.attemptsOf(id) + 1;
-          await store.markRetry(id, next: clock.now().add(retryDelay(attempts)), attempts: attempts);
+          await store.markRetry(
+            id,
+            next: clock.now().add(retryDelay(attempts)),
+            attempts: attempts,
+          );
           return UploadRunResult.someLeft;
         }
         // 409, 422 ve diğer kalıcı hatalar: veri saklanır, otomatik yeniden denenmez.

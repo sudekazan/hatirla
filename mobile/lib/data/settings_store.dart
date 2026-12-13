@@ -19,8 +19,10 @@ class SettingsStore {
 
   Future<void> _set(String key, String? value) => value == null
       ? db.delete('settings', where: 'key = ?', whereArgs: [key])
-      : db.insert('settings', {'key': key, 'value': value},
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      : db.insert('settings', {
+          'key': key,
+          'value': value,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
 
   Future<ParticipantStatus> getStatus() async {
     final v = await _get('status');
@@ -41,7 +43,8 @@ class SettingsStore {
     return v == null ? null : LocalDate.parse(v);
   }
 
-  Future<void> setSession1Date(LocalDate? v) => _set('session1_date', v?.toIso());
+  Future<void> setSession1Date(LocalDate? v) =>
+      _set('session1_date', v?.toIso());
 
   Future<String?> getPinHash() => _get('pin_hash');
   Future<void> setPinHash(String? v) => _set('pin_hash', v);
@@ -55,21 +58,26 @@ class SettingsStore {
       _set('server_indices', jsonEncode((v.toList()..sort())));
 
   /// Sunucu saati ile telefon saati arasındaki fark (ms), yalnızca bilgi için.
-  Future<int> getClockOffsetMs() async => int.parse(await _get('clock_offset_ms') ?? '0');
+  Future<int> getClockOffsetMs() async =>
+      int.parse(await _get('clock_offset_ms') ?? '0');
   Future<void> setClockOffsetMs(int v) => _set('clock_offset_ms', '$v');
 
   Future<bool> getDeviceRevoked() async => await _get('device_revoked') == '1';
-  Future<void> setDeviceRevoked(bool v) => _set('device_revoked', v ? '1' : '0');
+  Future<void> setDeviceRevoked(bool v) =>
+      _set('device_revoked', v ? '1' : '0');
 
-  Future<bool> getUpdateRequired() async => await _get('update_required') == '1';
-  Future<void> setUpdateRequired(bool v) => _set('update_required', v ? '1' : '0');
+  Future<bool> getUpdateRequired() async =>
+      await _get('update_required') == '1';
+  Future<void> setUpdateRequired(bool v) =>
+      _set('update_required', v ? '1' : '0');
 
   Future<DateTime?> getLastSentAt() async {
     final v = await _get('last_sent_at');
     return v == null ? null : DateTime.parse(v);
   }
 
-  Future<void> setLastSentAt(DateTime? v) => _set('last_sent_at', v?.toUtc().toIso8601String());
+  Future<void> setLastSentAt(DateTime? v) =>
+      _set('last_sent_at', v?.toUtc().toIso8601String());
 
   /// Sunucudan gelen durumu yazar. Araştırmacının seçtiği ve henüz gönderilmemiş
   /// günlük saat varsa sunucudaki saat onu ezmez.

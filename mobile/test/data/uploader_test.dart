@@ -23,17 +23,19 @@ class Env {
 
   Future<String> finished(int index) async {
     final id = await store.startSession(
-        index: index,
-        localDate: LocalDate(2027, 1, 5).addDays(index),
-        startedAt: now.subtract(const Duration(minutes: 10)),
-        tzOffsetMinutes: 180,
-        gapDays: index == 0 ? null : 1,
-        appVersion: '0.1.0+1');
+      index: index,
+      localDate: LocalDate(2027, 1, 5).addDays(index),
+      startedAt: now.subtract(const Duration(minutes: 10)),
+      tzOffsetMinutes: 180,
+      gapDays: index == 0 ? null : 1,
+      appVersion: '0.1.0+1',
+    );
     await store.finishSession(id, endedAt: now, completed: true);
     return id;
   }
 
-  Future<UploadRunResult> run([DateTime? at]) => withClock(Clock.fixed(at ?? now), uploader.runOnce);
+  Future<UploadRunResult> run([DateTime? at]) =>
+      withClock(Clock.fixed(at ?? now), uploader.runOnce);
 }
 
 Future<Env> env() async {
@@ -43,12 +45,20 @@ Future<Env> env() async {
   final fake = FakeServer()..now = () => now;
   final tokens = MemoryTokenStore();
   final api = ApiClient(
-      baseUrl: Uri.parse('https://example.test/api/v1'),
-      client: fake.client,
+    baseUrl: Uri.parse('https://example.test/api/v1'),
+    client: fake.client,
+    appVersion: '0.1.0+1',
+    tokens: tokens,
+  );
+  final r = await api.enroll(
+    'K7M4QX',
+    const DeviceInfoPayload(
+      platform: 'ios',
+      osVersion: '18',
+      model: 'iPhone',
       appVersion: '0.1.0+1',
-      tokens: tokens);
-  final r = await api.enroll('K7M4QX',
-      const DeviceInfoPayload(platform: 'ios', osVersion: '18', model: 'iPhone', appVersion: '0.1.0+1'));
+    ),
+  );
   await tokens.write(r.deviceToken);
   fake.requests.clear();
   return Env(store, settings, fake, api, Uploader(store, settings, api));
@@ -87,7 +97,10 @@ void main() {
     expect(await e.store.dueUploads(now), isEmpty);
     expect(await e.store.dueUploads(now.add(const Duration(minutes: 1))), [id]);
     e.fake.online = true;
-    expect(await e.run(now.add(const Duration(minutes: 1))), UploadRunResult.allSent);
+    expect(
+      await e.run(now.add(const Duration(minutes: 1))),
+      UploadRunResult.allSent,
+    );
   });
 
   test('second failure doubles the wait', () async {
@@ -97,7 +110,10 @@ void main() {
     await e.run();
     await e.run(now.add(const Duration(minutes: 1)));
     expect(await e.store.attemptsOf(id), 2);
-    expect(await e.store.dueUploads(now.add(const Duration(minutes: 2))), isEmpty);
+    expect(
+      await e.store.dueUploads(now.add(const Duration(minutes: 2))),
+      isEmpty,
+    );
     expect(await e.store.dueUploads(now.add(const Duration(minutes: 3))), [id]);
   });
 
@@ -105,10 +121,17 @@ void main() {
     final e = await env();
     final id = await e.finished(1);
     await e.run();
-    await e.store.finishSession(id, endedAt: now, completed: true); // tekrar kuyruğa
+    await e.store.finishSession(
+      id,
+      endedAt: now,
+      completed: true,
+    ); // tekrar kuyruğa
     await e.run();
     expect(e.fake.sessions, hasLength(1));
-    expect(e.fake.requests.where((r) => r.url.path.endsWith('/sessions')), hasLength(2));
+    expect(
+      e.fake.requests.where((r) => r.url.path.endsWith('/sessions')),
+      hasLength(2),
+    );
   });
 
   test('422 marks failed and keeps data', () async {
@@ -129,7 +152,9 @@ void main() {
     final id2 = await e.finished(2);
     e.fake.historyIndices.add(1); // başka telefondan gelmiş sıra 1
     await e.run();
-    expect((await e.store.syncSummary()).failed, [(1, 'session_index_conflict')]);
+    expect((await e.store.syncSummary()).failed, [
+      (1, 'session_index_conflict'),
+    ]);
     expect(e.fake.sessions.keys, [id2]);
   });
 
@@ -178,16 +203,24 @@ void main() {
     final e = await env();
     await e.finished(1);
     final results = await withClock(
-        Clock.fixed(now), () => Future.wait([e.uploader.runOnce(), e.uploader.runOnce()]));
+      Clock.fixed(now),
+      () => Future.wait([e.uploader.runOnce(), e.uploader.runOnce()]),
+    );
     expect(results, [UploadRunResult.allSent, UploadRunResult.allSent]);
-    expect(e.fake.requests.where((r) => r.url.path.endsWith('/sessions')), hasLength(1));
+    expect(
+      e.fake.requests.where((r) => r.url.path.endsWith('/sessions')),
+      hasLength(1),
+    );
   });
 
   test('applyServerState keeps a pending daily time', () async {
     final e = await env();
     await e.settings.setPendingDailyTime('10:00');
     final s = await e.api.me();
-    await e.settings.applyServerState(s, now: now.subtract(const Duration(seconds: 2)));
+    await e.settings.applyServerState(
+      s,
+      now: now.subtract(const Duration(seconds: 2)),
+    );
     expect(await e.settings.getDailyTime(), isNull);
     expect(await e.settings.getPinHash(), e.fake.pinHash);
     expect(await e.settings.getClockOffsetMs(), 2000);

@@ -37,3 +37,17 @@ class HatirlaApp extends StatelessWidget {
     );
   }
 }
+
+/// Uygulamanın kökü: [AppController] değiştikçe doğru ekranı gösterir.
+class HatirlaRoot extends StatelessWidget {
+  const HatirlaRoot({super.key, required this.app, required this.screenFor});
+
+  final Listenable app;
+  final Widget Function(BuildContext context) screenFor;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: app,
+    builder: (context, _) => screenFor(context),
+  );
+}

@@ -9,7 +9,11 @@ class LocalDate implements Comparable<LocalDate> {
   factory LocalDate.parse(String iso) {
     final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(iso);
     if (m == null) throw FormatException('Geçersiz tarih', iso);
-    final date = LocalDate(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+    final date = LocalDate(
+      int.parse(m[1]!),
+      int.parse(m[2]!),
+      int.parse(m[3]!),
+    );
     if (date.toIso() != iso) throw FormatException('Geçersiz tarih', iso);
     return date;
   }
@@ -29,7 +33,8 @@ class LocalDate implements Comparable<LocalDate> {
   /// [other] bu günden kaç takvim günü sonra (önceyse eksi).
   int daysUntil(LocalDate other) => other._utc.difference(_utc).inDays;
 
-  LocalDate addDays(int n) => LocalDate.fromDateTime(_utc.add(Duration(days: n)));
+  LocalDate addDays(int n) =>
+      LocalDate.fromDateTime(_utc.add(Duration(days: n)));
 
   @override
   int compareTo(LocalDate other) => _utc.compareTo(other._utc);

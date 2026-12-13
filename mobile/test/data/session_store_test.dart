@@ -9,27 +9,31 @@ import 'package:hatirla/data/session_store.dart';
 import '../support/test_db.dart';
 
 TrialRecord trial(int i) => TrialRecord(
-      index: i,
-      phase: 'test',
-      stimulus: {'n': i},
-      response: {'tap': true},
-      correct: true,
-      onsetMs: 100.5,
-      responseMs: 400.5,
-      rtMs: 300,
-      rawEventMs: 9000.25,
-      timedOut: false,
-    );
+  index: i,
+  phase: 'test',
+  stimulus: {'n': i},
+  response: {'tap': true},
+  correct: true,
+  onsetMs: 100.5,
+  responseMs: 400.5,
+  rtMs: 300,
+  rawEventMs: 9000.25,
+  timedOut: false,
+);
 
-Future<(SessionStore, String)> newSession({int index = 1, String date = '2027-01-06'}) async {
+Future<(SessionStore, String)> newSession({
+  int index = 1,
+  String date = '2027-01-06',
+}) async {
   final s = SessionStore(await openTestDb());
   final id = await s.startSession(
-      index: index,
-      localDate: LocalDate.parse(date),
-      startedAt: DateTime.utc(2027, 1, 6, 7),
-      tzOffsetMinutes: 180,
-      gapDays: 1,
-      appVersion: '0.1.0+1');
+    index: index,
+    localDate: LocalDate.parse(date),
+    startedAt: DateTime.utc(2027, 1, 6, 7),
+    tzOffsetMinutes: 180,
+    gapDays: 1,
+    appVersion: '0.1.0+1',
+  );
   return (s, id);
 }
 
@@ -48,51 +52,66 @@ Future<Map<String, Object?>> buildFixtureSession() async {
   );
   await s.setAnswers(id, sleep: 4, fatigue: 2);
   await s.setCalibration(
-      id,
-      const CalibrationSummary(
-        refreshRateHz: 60.1,
-        frameIntervalMeanMs: 16.64,
-        frameIntervalSdMs: 0.42,
-        frameIntervalMaxMs: 33.5,
-        framesMeasured: 240,
-      ));
-  final run = await s.startTaskRun(id,
-      task: 'calibration', setId: 'calibration-v1', startedAt: DateTime.utc(2027, 1, 5, 7, 5));
+    id,
+    const CalibrationSummary(
+      refreshRateHz: 60.1,
+      frameIntervalMeanMs: 16.64,
+      frameIntervalSdMs: 0.42,
+      frameIntervalMaxMs: 33.5,
+      framesMeasured: 240,
+    ),
+  );
+  final run = await s.startTaskRun(
+    id,
+    task: 'calibration',
+    setId: 'calibration-v1',
+    startedAt: DateTime.utc(2027, 1, 5, 7, 5),
+  );
   await s.addTrial(
-      run,
-      const TrialRecord(
-        index: 0,
-        phase: 'test',
-        stimulus: {'wait_ms': 1500},
-        response: {'tap': true},
-        correct: true,
-        onsetMs: 1520.5,
-        responseMs: 1832.25,
-        rtMs: 311.75,
-        rawEventMs: 98231.5,
-        timedOut: false,
-      ));
+    run,
+    const TrialRecord(
+      index: 0,
+      phase: 'test',
+      stimulus: {'wait_ms': 1500},
+      response: {'tap': true},
+      correct: true,
+      onsetMs: 1520.5,
+      responseMs: 1832.25,
+      rtMs: 311.75,
+      rawEventMs: 98231.5,
+      timedOut: false,
+    ),
+  );
   await s.addTrial(
-      run,
-      const TrialRecord(
-        index: 1,
-        phase: 'test',
-        stimulus: {'wait_ms': 2700},
-        correct: false,
-        onsetMs: 5100.5,
-        timedOut: true,
-      ));
+    run,
+    const TrialRecord(
+      index: 1,
+      phase: 'test',
+      stimulus: {'wait_ms': 2700},
+      correct: false,
+      onsetMs: 5100.5,
+      timedOut: true,
+    ),
+  );
   await s.endTaskRun(run, endedAt: DateTime.utc(2027, 1, 5, 7, 6, 10));
   await s.setAnswers(id, alone: true);
-  await s.finishSession(id, endedAt: DateTime.utc(2027, 1, 5, 7, 12, 30), completed: true);
+  await s.finishSession(
+    id,
+    endedAt: DateTime.utc(2027, 1, 5, 7, 12, 30),
+    completed: true,
+  );
   return s.uploadPayload(id);
 }
 
 void main() {
   test('trial survives without finishing the session', () async {
     final (s, id) = await newSession();
-    final run = await s.startTaskRun(id,
-        task: 'choice_rt', setId: 's01', startedAt: DateTime.utc(2027, 1, 6, 7, 1));
+    final run = await s.startTaskRun(
+      id,
+      task: 'choice_rt',
+      setId: 's01',
+      startedAt: DateTime.utc(2027, 1, 6, 7, 1),
+    );
     await s.addTrial(run, trial(0));
     final reopened = SessionStore(s.db); // aynı veritabanı, yeni nesne
     final p = await reopened.uploadPayload(id);
@@ -103,8 +122,9 @@ void main() {
 
   test('payload matches the shared fixture', () async {
     final p = await buildFixtureSession();
-    final expected =
-        jsonDecode(File('test/fixtures/session_upload_v1.json').readAsStringSync());
+    final expected = jsonDecode(
+      File('test/fixtures/session_upload_v1.json').readAsStringSync(),
+    );
     expect(p, equals(expected));
   });
 
@@ -121,13 +141,18 @@ void main() {
     final s = SessionStore(await openTestDb());
     final start = DateTime.utc(2027, 1, 6, 20, 50); // 23:50 yerel (+180)
     final id = await s.startSession(
-        index: 2,
-        localDate: LocalDate(2027, 1, 6),
-        startedAt: start,
-        tzOffsetMinutes: 180,
-        gapDays: 1,
-        appVersion: '0.1.0+1');
-    await s.finishSession(id, endedAt: start.add(const Duration(minutes: 20)), completed: true);
+      index: 2,
+      localDate: LocalDate(2027, 1, 6),
+      startedAt: start,
+      tzOffsetMinutes: 180,
+      gapDays: 1,
+      appVersion: '0.1.0+1',
+    );
+    await s.finishSession(
+      id,
+      endedAt: start.add(const Duration(minutes: 20)),
+      completed: true,
+    );
     final p = await s.uploadPayload(id);
     expect(p['local_date'], '2027-01-06');
     expect(p['started_at'], '2027-01-06T20:50:00.000Z');
@@ -138,19 +163,24 @@ void main() {
   test('dueUploads respects next_attempt_at and order', () async {
     final s = SessionStore(await openTestDb());
     Future<String> make(int i) => s.startSession(
-        index: i,
-        localDate: LocalDate(2027, 1, 5).addDays(i),
-        startedAt: DateTime.utc(2027, 1, 5 + i, 7),
-        tzOffsetMinutes: 180,
-        gapDays: 1,
-        appVersion: '0.1.0+1');
+      index: i,
+      localDate: LocalDate(2027, 1, 5).addDays(i),
+      startedAt: DateTime.utc(2027, 1, 5 + i, 7),
+      tzOffsetMinutes: 180,
+      gapDays: 1,
+      appVersion: '0.1.0+1',
+    );
     final id3 = await make(3);
     final id2 = await make(2);
     final now = DateTime.utc(2027, 1, 9, 8);
     await s.finishSession(id3, endedAt: now, completed: true);
     await s.finishSession(id2, endedAt: now, completed: true);
     expect(await s.dueUploads(now), [id2, id3]);
-    await s.markRetry(id3, next: now.add(const Duration(minutes: 1)), attempts: 1);
+    await s.markRetry(
+      id3,
+      next: now.add(const Duration(minutes: 1)),
+      attempts: 1,
+    );
     expect(await s.dueUploads(now), [id2]);
     expect(await s.attemptsOf(id3), 1);
     await s.markSent(id2, now);
@@ -199,8 +229,12 @@ void main() {
 
   test('deleteAll removes sessions, runs and trials', () async {
     final (s, id) = await newSession();
-    final run = await s.startTaskRun(id,
-        task: 'choice_rt', setId: 's01', startedAt: DateTime.utc(2027, 1, 6, 7, 1));
+    final run = await s.startTaskRun(
+      id,
+      task: 'choice_rt',
+      setId: 's01',
+      startedAt: DateTime.utc(2027, 1, 6, 7, 1),
+    );
     await s.addTrial(run, trial(0));
     await s.deleteAll();
     expect(await s.records(), isEmpty);
@@ -211,13 +245,15 @@ void main() {
   test('duplicate session index is rejected', () async {
     final (s, _) = await newSession();
     await expectLater(
-        s.startSession(
-            index: 1,
-            localDate: LocalDate(2027, 1, 7),
-            startedAt: DateTime.utc(2027, 1, 7, 7),
-            tzOffsetMinutes: 180,
-            gapDays: 1,
-            appVersion: '0.1.0+1'),
-        throwsA(anything));
+      s.startSession(
+        index: 1,
+        localDate: LocalDate(2027, 1, 7),
+        startedAt: DateTime.utc(2027, 1, 7, 7),
+        tzOffsetMinutes: 180,
+        gapDays: 1,
+        appVersion: '0.1.0+1',
+      ),
+      throwsA(anything),
+    );
   });
 }

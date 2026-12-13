@@ -8,11 +8,18 @@ void main() {
     expect(LocalDate(2026, 12, 31).daysUntil(LocalDate(2027, 1, 1)), 1);
   });
 
-  test('iso round trip',
-      () => expect(LocalDate.parse('2027-01-05').toIso(), '2027-01-05'));
+  test(
+    'iso round trip',
+    () => expect(LocalDate.parse('2027-01-05').toIso(), '2027-01-05'),
+  );
 
-  test('isoUtc ends with Z',
-      () => expect(isoUtc(DateTime.utc(2027, 1, 5, 10)), '2027-01-05T10:00:00.000Z'));
+  test(
+    'isoUtc ends with Z',
+    () => expect(
+      isoUtc(DateTime.utc(2027, 1, 5, 10)),
+      '2027-01-05T10:00:00.000Z',
+    ),
+  );
 
   test('isoUtc converts local time to UTC', () {
     final local = DateTime(2027, 1, 5, 10);
