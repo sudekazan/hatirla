@@ -1,17 +1,93 @@
-# hatirla
+# Hatırla — mobil uygulama
 
-A new Flutter project.
+Katılımcının telefonunda çalışan Flutter uygulaması (Android ve iOS).
+Bu adımda (Adım 2) kayıt, internetsiz çalışma, 14 günlük protokol,
+günlük bildirim, sesli yönergeler, kalibrasyon ve araştırmacı menüsü vardır.
+Dört görev Adım 3'te eklenecektir; şimdilik oturumda yer tutucu bir görev çalışır.
 
-## Getting Started
+## Gerekenler
 
-This project is a starting point for a Flutter application.
+- Flutter 3.50 veya üstü (`flutter --version` ile kontrol edin)
+- Android için Android Studio ve bir telefon ya da emülatör
+- iOS için bir Mac ve Xcode
 
-A few resources to get you started if this is your first Flutter project:
+## İlk kurulum
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```bash
+cd mobile
+flutter pub get
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Testleri çalıştırma
+
+```bash
+flutter analyze
+flutter test
+```
+
+Tüm testler internetsiz çalışır; gerçek sunucuya bağlanmaz.
+
+## Telefonda çalıştırma
+
+Telefonu USB ile bağlayın (Android'de "USB hata ayıklama" açık olmalı), sonra:
+
+```bash
+flutter run
+```
+
+Uygulama varsayılan olarak üretim sunucusuna bağlanır. Kendi bilgisayarınızdaki
+sunucuyu denemek için adresi `--dart-define` ile verin. Android emülatöründe
+bilgisayarın adresi `10.0.2.2`'dir:
+
+```bash
+flutter run --dart-define=HATIRLA_API=http://10.0.2.2:8000/api/v1
+```
+
+Gerçek bir telefonla yerel sunucuya bağlanırken `10.0.2.2` yerine bilgisayarın
+yerel ağdaki adresini yazın. Bu adresi repoya kaydetmeyin.
+
+## Test katılımcısı oluşturma
+
+Sunucuda (ya da yerel Docker kurulumunda) şu komut bir katılımcı oluşturur ve
+kodunu ile araştırmacı PIN'ini ekrana yazar:
+
+```bash
+docker compose exec hatirla python -m app.cli create-participant --created-by <panel-e-postası> --age 70 --sex K --education-years 8
+```
+
+Kod ve PIN'i bir kâğıda not edin; repoya, ekran görüntüsüne ya da mesaja koymayın.
+Sunucu kurulumunun ayrıntıları için: [../deploy/KURULUM.md](../deploy/KURULUM.md)
+
+## Sesli yönergeler
+
+`assets/audio/` klasöründeki `.wav` dosyaları şimdilik sessiz yer tutuculardır.
+Yönerge metinleri `assets/audio/metinler.tr.txt` dosyasındadır. Gerçek sesleri
+Piper (internetsiz çalışan, açık lisanslı bir metinden sese aracı) ile üretmek için:
+
+1. Piper'ı kurun: `pip install piper-tts`
+2. Türkçe bir ses modeli (`.onnx` ve `.onnx.json` dosyaları) indirin.
+3. Sesleri üretin:
+
+```bash
+cd server
+python -m tools.generate_audio --piper-model <model.onnx>
+```
+
+Kullandığınız modelin adını ve lisansını `assets/audio/LISANS.md` dosyasına yazın.
+
+## Klasörler
+
+```
+lib/core/           tarih ve saat yardımcıları
+lib/protocol/       14 günlük protokol kuralları
+lib/data/           telefondaki veritabanı, ayarlar, gönderim kuyruğu
+lib/net/            sunucu ile konuşma
+lib/enroll/         kod ya da QR ile kayıt
+lib/setup/          bildirim izni, saat seçimi, kalibrasyon
+lib/calibration/    ekran ve dokunma ölçümü
+lib/session/        ana ekran ve günlük oturum akışı
+lib/notifications/  günlük hatırlatmalar
+lib/audio/          sesli yönergeler
+lib/researcher/     PIN ile açılan araştırmacı menüsü
+test/               birim, ekran ve 14 günlük bütünleşik testler
+```
