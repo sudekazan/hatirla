@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block main_class %}giris-sayfa{% endblock %}
+{% block content %}
+<div class="kart">
+  <p class="marka">Hatırla</p>
+  <h1>Panele giriş</h1>
+
+  {% if error %}
+  <p class="uyari" role="alert">{{ error }}</p>
+  {% endif %}
+
+  <form method="post" action="/panel/giris">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+
+    <div class="alan">
+      <label for="email">E-posta</label>
+      <input id="email" name="email" type="email" autocomplete="email" required
+             value="{{ email }}"{% if not email %} autofocus{% endif %}>
+    </div>
+
+    <div class="alan">
+      <label for="password">Parola</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required
+             aria-describedby="password-ipucu"{% if email %} autofocus{% endif %}>
+      <p id="password-ipucu" class="ipucu">Parolanızı unuttuysanız panel yöneticinize başvurun.</p>
+    </div>
+
+    <button type="submit" class="dugme dugme-birincil">Giriş yap</button>
+  </form>
+</div>
+{% endblock %}

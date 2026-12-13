@@ -1,0 +1,61 @@
+# Hatırla sunucusu
+
+Mobil uygulamanın API'si (`/api/v1`) ve hekim paneli (`/panel`) tek bir FastAPI uygulamasıdır. Veriler PostgreSQL 16'da tutulur, şema Alembic göçleriyle yönetilir.
+
+Sunucuya kurulum için: [`deploy/KURULUM.md`](../deploy/KURULUM.md).
+
+## Geliştirme ortamı
+
+Python 3.12 ya da daha yenisi gerekir.
+
+### 1. Test veritabanını aç
+
+Testler gerçek bir PostgreSQL'e karşı çalışır. **Test veritabanındaki her şey her test çalıştırmasında silinir**, bu yüzden başka bir veritabanını göstermeyin.
+
+Docker varsa (depo kökünden):
+
+```bash
+docker compose -f deploy/docker-compose.dev.yml up -d
+```
+
+Docker yoksa yerel PostgreSQL 16 ile:
+
+```bash
+sudo -u postgres psql -c "CREATE ROLE hatirla LOGIN PASSWORD 'hatirla'" -c "CREATE DATABASE hatirla_test OWNER hatirla"
+```
+
+Bu parola yalnızca yerel test veritabanı içindir.
+
+### 2. Paketleri kur
+
+```bash
+cd server
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e '.[dev]'
+```
+
+### 3. Testleri çalıştır
+
+```bash
+pytest -q
+```
+
+Test veritabanı farklı bir adresteyse:
+
+```bash
+HATIRLA_TEST_DATABASE_URL=postgresql+psycopg://kullanici:parola@sunucu:5432/veritabani pytest -q
+```
+
+## Ortam değişkenleri
+
+| Değişken | Zorunlu | Varsayılan | Açıklama |
+|---|---|---|---|
+| `HATIRLA_DATABASE_URL` | evet | | Veritabanı adresi, ör. `postgresql+psycopg://kullanici:parola@db:5432/hatirla` |
+| `HATIRLA_SECRET_KEY` | evet | | Panel çerezini imzalayan gizli anahtar, en az 32 karakter |
+| `HATIRLA_MIN_APP_VERSION` | hayır | `0.0.0` | Kabul edilen en düşük uygulama sürümü, `1.2.3` biçiminde; daha eskisi 426 alır. Biçim yanlışsa uygulama açılmaz |
+| `HATIRLA_ENROLL_RATE_LIMIT_PER_MINUTE` | hayır | `10` | Kayıt ucunda IP başına dakikada en fazla istek |
+| `HATIRLA_LOGIN_RATE_LIMIT_PER_MINUTE` | hayır | `10` | Panel girişinde IP başına dakikada en fazla deneme |
+| `HATIRLA_SESSION_MAX_AGE_SECONDS` | hayır | `28800` | Panel oturumunun süresi (saniye, 8 saat) |
+| `HATIRLA_API_DOCS` | hayır | `false` | `true` ise `/api/docs` (Swagger) açılır. Swagger üçüncü taraf CDN'den betik yüklediği için yalnızca geliştirmede açın. Sözleşme her zaman `/api/openapi.json` adresindedir |
+| `HATIRLA_TEST_DATABASE_URL` | yalnızca testler | `postgresql+psycopg://hatirla:hatirla@localhost:5432/hatirla_test` | Test veritabanı |

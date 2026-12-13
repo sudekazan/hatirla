@@ -1,0 +1,66 @@
+# Uretim: Caddy (HTTPS) + uygulama + PostgreSQL.
+# Kullanim (deploy/ klasorunde, .env doldurulduktan sonra):  docker compose up -d --build
+# Yalnizca Caddy disariya baglanti noktasi acar; app ve db kapali agda kalir.
+name: hatirla
+
+# Konteyner gunlukleri dondurulur (her servis icin en fazla 3 x 10 MB); disk dolmaz,
+# eski kayitlar suresiz birikmez.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16
+    logging: *logging
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hatirla
+      POSTGRES_DB: hatirla
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env dosyasinda tanimlanmali}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hatirla -d hatirla"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: ../server
+    logging: *logging
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2
+    logging: *logging
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      HATIRLA_DOMAIN: ${HATIRLA_DOMAIN:?HATIRLA_DOMAIN .env dosyasinda tanimlanmali}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:

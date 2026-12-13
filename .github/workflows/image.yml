@@ -1,0 +1,35 @@
+name: image
+# main'e her gonderimde sunucunun Docker imajini uretir ve ghcr.io/sudekazan/hatirla'ya yukler.
+# Yayina alma sudekazan/sunucu reposundaki deploy is akisiyla olur (imajin en yenisini ceker).
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', '.github/workflows/image.yml']
+  workflow_dispatch:
+
+concurrency: image
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: server
+          push: true
+          tags: |
+            ghcr.io/sudekazan/hatirla:latest
+            ghcr.io/sudekazan/hatirla:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/sudekazan/hatirla

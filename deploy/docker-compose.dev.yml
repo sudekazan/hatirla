@@ -1,0 +1,11 @@
+# Yalnizca yerel test icin PostgreSQL. Uretimde kullanilmaz.
+# Bu parola yalnizca yerel test veritabani icindir.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: hatirla
+      POSTGRES_PASSWORD: hatirla
+      POSTGRES_DB: hatirla_test
+    ports:
+      - "127.0.0.1:5432:5432"

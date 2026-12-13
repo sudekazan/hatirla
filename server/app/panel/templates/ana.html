@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ana sayfa</h1>
+<dl class="ozet">
+  <div>
+    <dt>E-posta</dt>
+    <dd>{{ user.email }}</dd>
+  </div>
+  <div>
+    <dt>Rol</dt>
+    <dd>{{ role_label }}</dd>
+  </div>
+</dl>
+<p class="ipucu">Katılımcı sayfaları sonraki adımda bu panele eklenecek.</p>
+{% endblock %}
