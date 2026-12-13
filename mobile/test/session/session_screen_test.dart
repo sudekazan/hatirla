@@ -1,0 +1,245 @@
+import 'package:clock/clock.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hatirla/app.dart';
+import 'package:hatirla/audio/cue_player.dart';
+import 'package:hatirla/audio/cues.dart';
+import 'package:hatirla/core/local_date.dart';
+import 'package:hatirla/protocol/protocol.dart';
+import 'package:hatirla/session/session_screen.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/app_env.dart';
+
+void phone(WidgetTester t) {
+  t.view.physicalSize = const Size(1080, 2400);
+  t.view.devicePixelRatio = 3;
+  addTearDown(t.view.reset);
+}
+
+/// Kayıtlı, oturum 0'ı dün yapılmış bir uygulama.
+Future<AppEnv> ready(DateTime now) async {
+  final e = await AppEnv.create();
+  e.fake.now = () => now.toUtc();
+  await withClock(Clock.fixed(now), () => e.enroller.enroll('K7M4QX'));
+  final yesterday = LocalDate.fromDateTime(now).addDays(-1);
+  final s0 = await e.sessions.startSession(
+    index: 0,
+    localDate: yesterday,
+    startedAt: now.subtract(const Duration(days: 1)).toUtc(),
+    tzOffsetMinutes: 180,
+    gapDays: null,
+    appVersion: '0.1.0+1',
+  );
+  await e.sessions.finishSession(
+    s0,
+    endedAt: now.subtract(const Duration(days: 1)).toUtc(),
+    completed: true,
+  );
+  await withClock(Clock.fixed(now), e.app.start);
+  return e;
+}
+
+/// Veritabanı işini gerçek zamanda çalıştırır (sahte zamanda beklemez).
+Future<T> real<T>(WidgetTester t, Future<T> Function() f) async =>
+    (await t.runAsync(f)) as T;
+
+Future<AppEnv> readyIn(WidgetTester t, DateTime now) =>
+    real(t, () => ready(now));
+
+Future<void> answerAll(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('face-4')));
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('face-2')));
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('alone')));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('full daily session is stored and queued', (t) async {
+    phone(t);
+    final now = DateTime(2027, 1, 6, 9, 40);
+    await withClock(Clock.fixed(now), () async {
+      final e = await readyIn(t, now);
+      final p = RecordingCuePlayer();
+      await real(t, () => e.settings.setPendingDailyTime('10:15'));
+      await t.pumpWidget(
+        HatirlaApp(
+          home: SessionScreen(
+            app: e.app,
+            start: e.app.state,
+            cues: p,
+            keepScreenOn: (_) async {},
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(p.played.first, Cue.qSleep);
+      await t.tap(find.byKey(const Key('face-4')));
+      await t.pumpAndSettle();
+      expect(p.played.last, Cue.qFatigue);
+      await t.tap(find.byKey(const Key('face-2')));
+      await t.pumpAndSettle();
+      expect(p.played.last, Cue.qAlone);
+      final remindersBefore = e.reminders.calls;
+      await t.tap(find.byKey(const Key('alone')));
+      await t.pumpAndSettle();
+      expect(p.played.last, Cue.sessionThanks);
+      final rec = (await real(
+        t,
+        e.sessions.records,
+      )).firstWhere((r) => r.index == 1);
+      final payload = await real(t, () => e.sessions.uploadPayload(rec.id));
+      expect(
+        (
+          payload['sleep'],
+          payload['fatigue'],
+          payload['alone'],
+          payload['completed'],
+        ),
+        (4, 2, true, true),
+      );
+      expect(payload['gap_days'], 1);
+      expect(payload['daily_time'], '10:15');
+      expect(await real(t, e.settings.getPendingDailyTime), isNull);
+      expect(await real(t, e.settings.getDailyTime), '10:15');
+      expect(e.fake.sessions.containsKey(rec.id), isTrue); // uploader çalıştı
+      expect(e.reminders.calls, remindersBefore + 1);
+      expect(e.app.state, isA<DoneToday>());
+      await t.pump(const Duration(seconds: 10));
+    });
+  });
+
+  testWidgets('answers are saved as soon as they are given', (t) async {
+    phone(t);
+    final now = DateTime(2027, 1, 6, 9, 40);
+    await withClock(Clock.fixed(now), () async {
+      final e = await readyIn(t, now);
+      await t.pumpWidget(
+        HatirlaApp(
+          home: SessionScreen(
+            app: e.app,
+            start: e.app.state,
+            cues: RecordingCuePlayer(),
+            keepScreenOn: (_) async {},
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('face-4')));
+      await t.pumpAndSettle();
+      final rec = (await real(
+        t,
+        e.sessions.records,
+      )).firstWhere((r) => r.index == 1);
+      expect(
+        (await real(t, () => e.sessions.uploadPayload(rec.id)))['sleep'],
+        4,
+      );
+      expect(rec.finalized, isFalse);
+    });
+  });
+
+  testWidgets('session crossing midnight completes normally', (t) async {
+    phone(t);
+    var now = DateTime(2027, 1, 6, 23, 50);
+    await withClock(Clock(() => now), () async {
+      final e = await readyIn(t, now);
+      await t.pumpWidget(
+        HatirlaApp(
+          home: SessionScreen(
+            app: e.app,
+            start: e.app.state,
+            cues: RecordingCuePlayer(),
+            keepScreenOn: (_) async {},
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('face-4')));
+      await t.pumpAndSettle();
+      now = DateTime(2027, 1, 7, 0, 10);
+      await t.tap(find.byKey(const Key('face-2')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('alone')));
+      await t.pumpAndSettle();
+      final rec = (await real(
+        t,
+        e.sessions.records,
+      )).firstWhere((r) => r.index == 1);
+      expect(rec.localDate, LocalDate(2027, 1, 6));
+      expect((rec.completed, rec.finalized), (true, true));
+      // Oturum 1 başladığı güne (6 Ocak) sayılır; 7 Ocak yeni bir gündür.
+      final next = e.app.state as StartSession;
+      expect((next.index, next.gapDays), (2, 1));
+      await t.pump(const Duration(seconds: 10));
+    });
+  });
+
+  testWidgets('resumed session skips answered questions', (t) async {
+    phone(t);
+    final now = DateTime(2027, 1, 6, 9, 40);
+    await withClock(Clock.fixed(now), () async {
+      final e = await readyIn(t, now);
+      final id = await real(t, () async {
+        final id = await e.sessions.startSession(
+          index: 1,
+          localDate: LocalDate.fromDateTime(now),
+          startedAt: now.toUtc(),
+          tzOffsetMinutes: 180,
+          gapDays: 1,
+          appVersion: '0.1.0+1',
+        );
+        await e.sessions.setAnswers(id, sleep: 3, fatigue: 3);
+        await withClock(Clock.fixed(now), e.app.refresh);
+        return id;
+      });
+      expect(e.app.state, isA<ResumeSession>());
+      final p = RecordingCuePlayer();
+      await t.pumpWidget(
+        HatirlaApp(
+          home: SessionScreen(
+            app: e.app,
+            start: e.app.state,
+            cues: p,
+            keepScreenOn: (_) async {},
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(p.played.first, Cue.qAlone);
+      await t.tap(find.byKey(const Key('together')));
+      await t.pumpAndSettle();
+      final payload = await real(t, () => e.sessions.uploadPayload(id));
+      expect(
+        (payload['sleep'], payload['alone'], payload['completed']),
+        (3, false, true),
+      );
+      await t.pump(const Duration(seconds: 10));
+    });
+  });
+
+  testWidgets('screen stays on during the session', (t) async {
+    phone(t);
+    final now = DateTime(2027, 1, 6, 9, 40);
+    await withClock(Clock.fixed(now), () async {
+      final e = await readyIn(t, now);
+      final calls = <bool>[];
+      await t.pumpWidget(
+        HatirlaApp(
+          home: SessionScreen(
+            app: e.app,
+            start: e.app.state,
+            cues: RecordingCuePlayer(),
+            keepScreenOn: (on) async => calls.add(on),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(calls, [true]);
+      await answerAll(t);
+      await t.pumpWidget(const SizedBox());
+      expect(calls, [true, false]);
+    });
+  });
+}

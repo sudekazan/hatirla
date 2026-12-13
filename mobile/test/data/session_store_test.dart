@@ -227,6 +227,38 @@ void main() {
     expect((sum.pending, sum.lastSentAt), (0, now));
   });
 
+  test('progress reports answers and finished tasks', () async {
+    final (s, id) = await newSession();
+    await s.setAnswers(id, sleep: 2);
+    final done = await s.startTaskRun(
+      id,
+      task: 'flanker',
+      setId: 's01',
+      startedAt: DateTime.utc(2027, 1, 6, 7, 1),
+    );
+    await s.endTaskRun(done, endedAt: DateTime.utc(2027, 1, 6, 7, 3));
+    final cut = await s.startTaskRun(
+      id,
+      task: 'choice_rt',
+      setId: 's01',
+      startedAt: DateTime.utc(2027, 1, 6, 7, 4),
+    );
+    await s.endTaskRun(
+      cut,
+      endedAt: DateTime.utc(2027, 1, 6, 7, 5),
+      interrupted: true,
+    );
+    await s.startTaskRun(
+      id,
+      task: 'spatial_span',
+      setId: 's01',
+      startedAt: DateTime.utc(2027, 1, 6, 7, 6),
+    );
+    final p = await s.progress(id);
+    expect((p.sleep, p.fatigue, p.alone), (2, null, null));
+    expect(p.finishedTasks, {'flanker'});
+  });
+
   test('deleteAll removes sessions, runs and trials', () async {
     final (s, id) = await newSession();
     final run = await s.startTaskRun(

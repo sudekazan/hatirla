@@ -73,3 +73,18 @@ class SyncSummary {
   final List<(int index, String code)> failed;
   final DateTime? lastSentAt;
 }
+
+/// Yarım kalan bir oturumun durumu.
+class SessionProgress {
+  const SessionProgress({
+    this.sleep,
+    this.fatigue,
+    this.alone,
+    this.finishedTasks = const {},
+  });
+
+  final int? sleep;
+  final int? fatigue;
+  final bool? alone;
+  final Set<String> finishedTasks;
+}

@@ -10,6 +10,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'app.dart';
 import 'app_controller.dart';
+import 'audio/cue_player.dart';
+import 'audio/cues.dart';
 import 'data/local_db.dart';
 import 'data/session_store.dart';
 import 'data/settings_store.dart';
@@ -19,6 +21,9 @@ import 'enroll/enroll_controller.dart';
 import 'enroll/enroll_screen.dart';
 import 'net/api_client.dart';
 import 'notifications/reminder_scheduler.dart';
+import 'session/home_screen.dart';
+import 'session/session_screen.dart';
+import 'session/simple_screens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,6 +55,7 @@ Future<void> main() async {
     uploader: uploader,
     reminders: reminders,
   );
+  final cues = AssetCuePlayer();
   final enroller = EnrollController(
     api: api,
     tokens: tokens,
@@ -70,11 +76,28 @@ Future<void> main() async {
               onEnrolled: app.start,
             ),
             AppScreen.setup => const _Pending('Kurulum'),
-            AppScreen.home => const _Pending('Ana ekran'),
-            AppScreen.revoked => const _Pending(
-              'Araştırmacıyla iletişime geçin',
+            AppScreen.home => HomeScreen(
+              state: app.state,
+              dotsDone: app.dotsDone,
+              cues: cues,
+              onStart: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      SessionScreen(app: app, start: app.state, cues: cues),
+                ),
+              ),
+              onUnlock: () {},
             ),
-            AppScreen.thanks => const _Pending('Teşekkürler'),
+            AppScreen.revoked => RevokedScreen(
+              cue: Cue.contactResearcher,
+              cues: cues,
+              onUnlock: () {},
+            ),
+            AppScreen.thanks => ThanksScreen(
+              cue: Cue.allDone,
+              cues: cues,
+              onUnlock: () {},
+            ),
           },
         ),
       ),

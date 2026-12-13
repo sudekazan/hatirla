@@ -141,6 +141,28 @@ class SessionStore {
     whereArgs: [id],
   );
 
+  /// Yarım kalan oturumun nereden süreceği: verilmiş cevaplar ve biten görevler.
+  Future<SessionProgress> progress(String id) async {
+    final s = (await db.query(
+      'sessions',
+      columns: ['sleep', 'fatigue', 'alone'],
+      where: 'id = ?',
+      whereArgs: [id],
+    )).single;
+    final runs = await db.query(
+      'task_runs',
+      columns: ['task'],
+      where: 'session_id = ? AND ended_at IS NOT NULL AND interrupted = 0',
+      whereArgs: [id],
+    );
+    return SessionProgress(
+      sleep: s['sleep'] as int?,
+      fatigue: s['fatigue'] as int?,
+      alone: _nb(s['alone']),
+      finishedTasks: {for (final r in runs) r['task']! as String},
+    );
+  }
+
   Future<List<SessionRecord>> records() async {
     final rows = await db.query(
       'sessions',
