@@ -18,6 +18,7 @@ import 'data/uploader.dart';
 import 'enroll/enroll_controller.dart';
 import 'enroll/enroll_screen.dart';
 import 'net/api_client.dart';
+import 'notifications/reminder_scheduler.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,13 +37,18 @@ Future<void> main() async {
     tokens: tokens,
   );
   final uploader = Uploader(sessions, settings, api);
+  final reminders = LocalNotificationScheduler(
+    sessions: sessions,
+    settings: settings,
+  );
+  await reminders.init();
   final app = AppController(
     sessions: sessions,
     settings: settings,
     tokens: tokens,
     api: api,
     uploader: uploader,
-    reminders: const NoopReminderScheduler(),
+    reminders: reminders,
   );
   final enroller = EnrollController(
     api: api,
