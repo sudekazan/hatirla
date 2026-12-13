@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../core/local_date.dart';
+import '../net/api_client.dart';
 import '../protocol/protocol.dart';
 
 /// Anahtar-değer ayarları (katılımcı durumu, günlük saat, PIN özeti...).
@@ -69,4 +70,15 @@ class SettingsStore {
   }
 
   Future<void> setLastSentAt(DateTime? v) => _set('last_sent_at', v?.toUtc().toIso8601String());
+
+  /// Sunucudan gelen durumu yazar. Araştırmacının seçtiği ve henüz gönderilmemiş
+  /// günlük saat varsa sunucudaki saat onu ezmez.
+  Future<void> applyServerState(ServerState s, {required DateTime now}) async {
+    await setStatus(s.status);
+    if (await getPendingDailyTime() == null) await setDailyTime(s.dailyTime);
+    await setPinHash(s.pinHash);
+    await setSession1Date(s.session1Date);
+    await setServerIndices(s.completed);
+    await setClockOffsetMs(s.serverTime.difference(now).inMilliseconds);
+  }
 }
