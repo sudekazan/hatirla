@@ -25,6 +25,7 @@ import 'session/home_screen.dart';
 import 'session/session_screen.dart';
 import 'session/simple_screens.dart';
 import 'setup/setup_screen.dart';
+import 'researcher/researcher_menu.dart';
 import 'rt/rt_clock.dart';
 
 Future<void> main() async {
@@ -57,13 +58,14 @@ Future<void> main() async {
     uploader: uploader,
     reminders: reminders,
   );
+  final device = await readDeviceInfo(appVersion);
   final cues = AssetCuePlayer();
   final rt = RtClock();
   final enroller = EnrollController(
     api: api,
     tokens: tokens,
     settings: settings,
-    deviceInfo: () => readDeviceInfo(appVersion),
+    deviceInfo: () async => device,
   );
 
   runApp(
@@ -94,17 +96,20 @@ Future<void> main() async {
                       SessionScreen(app: app, start: app.state, cues: cues),
                 ),
               ),
-              onUnlock: () {},
+              onUnlock: () =>
+                  openResearcherMenu(context, app, deviceModel: device.model),
             ),
             AppScreen.revoked => RevokedScreen(
               cue: Cue.contactResearcher,
               cues: cues,
-              onUnlock: () {},
+              onUnlock: () =>
+                  openResearcherMenu(context, app, deviceModel: device.model),
             ),
             AppScreen.thanks => ThanksScreen(
               cue: Cue.allDone,
               cues: cues,
-              onUnlock: () {},
+              onUnlock: () =>
+                  openResearcherMenu(context, app, deviceModel: device.model),
             ),
           },
         ),
