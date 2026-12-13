@@ -24,6 +24,8 @@ import 'notifications/reminder_scheduler.dart';
 import 'session/home_screen.dart';
 import 'session/session_screen.dart';
 import 'session/simple_screens.dart';
+import 'setup/setup_screen.dart';
+import 'rt/rt_clock.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,6 +58,7 @@ Future<void> main() async {
     reminders: reminders,
   );
   final cues = AssetCuePlayer();
+  final rt = RtClock();
   final enroller = EnrollController(
     api: api,
     tokens: tokens,
@@ -75,7 +78,12 @@ Future<void> main() async {
               controller: enroller,
               onEnrolled: app.start,
             ),
-            AppScreen.setup => const _Pending('Kurulum'),
+            AppScreen.setup => SetupScreen(
+              app: app,
+              cues: cues,
+              rt: rt,
+              requestNotifications: reminders.requestPermission,
+            ),
             AppScreen.home => HomeScreen(
               state: app.state,
               dotsDone: app.dotsDone,
@@ -170,14 +178,4 @@ class _LifecycleState extends State<_Lifecycle> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => widget.child;
-}
-
-class _Pending extends StatelessWidget {
-  const _Pending(this.label);
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(child: Text(label, style: const TextStyle(fontSize: 28))),
-  );
 }
