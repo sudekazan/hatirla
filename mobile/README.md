@@ -58,11 +58,20 @@ flutter run --dart-define=HATIRLA_API=http://127.0.0.1:8000/api/v1
 
 ## Test katılımcısı oluşturma
 
-Sunucuda `hatirla/deploy` klasöründe (ya da yerel Docker kurulumunda) şu komut bir katılımcı oluşturur ve
-kodunu ile araştırmacı PIN'ini ekrana yazar:
+Bu komut bir katılımcı oluşturur ve kodunu ile araştırmacı PIN'ini ekrana yazar.
+Komutun biçimi sunucunun nasıl kurulduğuna bağlıdır.
+
+Sunucu bu repodaki `deploy/` kılavuzuyla kurulduysa (servisin adı `app`),
+`hatirla/deploy` klasöründe:
 
 ```bash
 docker compose exec app python -m app.cli create-participant --created-by <panel-e-postası> --age 70 --sex K --education-years 8
+```
+
+Sunucu ortak bir compose dosyasıyla kurulduysa (servisin adı `hatirla`):
+
+```bash
+docker compose -f <compose-dosyası> exec hatirla python -m app.cli create-participant --created-by <panel-e-postası> --age 70 --sex K --education-years 8
 ```
 
 Kod ve PIN'i bir kâğıda not edin; repoya, ekran görüntüsüne ya da mesaja koymayın.
