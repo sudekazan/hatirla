@@ -94,6 +94,7 @@ void main() {
     e.fake.online = false;
     expect(await e.run(), UploadRunResult.someLeft);
     expect(await e.store.attemptsOf(id), 1);
+    expect((await e.store.syncSummary()).lastRetryError, 'network');
     expect(await e.store.dueUploads(now), isEmpty);
     expect(await e.store.dueUploads(now.add(const Duration(minutes: 1))), [id]);
     e.fake.online = true;
@@ -101,6 +102,7 @@ void main() {
       await e.run(now.add(const Duration(minutes: 1))),
       UploadRunResult.allSent,
     );
+    expect((await e.store.syncSummary()).lastRetryError, isNull);
   });
 
   test('second failure doubles the wait', () async {

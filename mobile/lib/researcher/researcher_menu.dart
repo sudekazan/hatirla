@@ -130,6 +130,7 @@ class _ResearcherMenuState extends State<ResearcherMenu> {
   }
 
   Future<String?> _sendNow() async {
+    await app.sessions.makePendingDue(clock.now());
     final r = await app.uploader.runOnce();
     return 'Gönderim: ${r.name}';
   }
@@ -271,6 +272,9 @@ class _ResearcherMenuState extends State<ResearcherMenu> {
                           16,
                         ),
                 ),
+                if (info.summary.pending > 0 &&
+                    info.summary.lastRetryError != null)
+                  row('Son gönderim hatası', info.summary.lastRetryError!),
                 for (final (index, code) in info.summary.failed)
                   ListTile(
                     dense: true,

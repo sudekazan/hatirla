@@ -121,6 +121,7 @@ class SessionStore {
       'upload_state': 'pending',
       'attempts': 0,
       'next_attempt_at': _ms(endedAt),
+      'upload_error': null,
     },
     where: 'id = ?',
     whereArgs: [id],
@@ -271,12 +272,18 @@ class SessionStore {
     String id, {
     required DateTime next,
     required int attempts,
+    String? error,
   }) => db.update(
     'sessions',
-    {'next_attempt_at': _ms(next), 'attempts': attempts},
+    {'next_attempt_at': _ms(next), 'attempts': attempts, 'upload_error': error},
     where: 'id = ?',
     whereArgs: [id],
   );
+
+  /// Bekleyen oturumları bekleme süresini atlayarak hemen gönderilebilir yapar.
+  Future<void> makePendingDue(DateTime now) => db.update('sessions', {
+    'next_attempt_at': _ms(now),
+  }, where: "upload_state = 'pending'");
 
   Future<void> markFailed(String id, String code) => db.update(
     'sessions',
@@ -326,6 +333,13 @@ class SessionStore {
       where: "upload_state = 'failed'",
       orderBy: 'session_index',
     );
+    final retry = await db.query(
+      'sessions',
+      columns: ['upload_error'],
+      where: "upload_state = 'pending' AND upload_error IS NOT NULL",
+      orderBy: 'session_index',
+      limit: 1,
+    );
     final last = await db.rawQuery("SELECT MAX(sent_at) AS m FROM sessions");
     final m = last.single['m'] as String?;
     return SyncSummary(
@@ -335,6 +349,9 @@ class SessionStore {
           (r['session_index']! as int, (r['upload_error'] as String?) ?? ''),
       ],
       lastSentAt: m == null ? null : DateTime.parse(m),
+      lastRetryError: retry.isEmpty
+          ? null
+          : retry.single['upload_error'] as String?,
     );
   }
 

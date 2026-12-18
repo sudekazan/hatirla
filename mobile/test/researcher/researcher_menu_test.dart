@@ -74,6 +74,39 @@ void main() {
     });
   });
 
+  testWidgets('send now skips the retry wait and shows the last error', (
+    t,
+  ) async {
+    phone(t);
+    await withClock(Clock.fixed(now), () async {
+      final e = await enrolled(t);
+      await real(t, () async {
+        final id = await e.sessions.startSession(
+          index: 0,
+          localDate: LocalDate(2027, 1, 10),
+          startedAt: now.toUtc(),
+          tzOffsetMinutes: 180,
+          gapDays: null,
+          appVersion: '0.1.0+1',
+        );
+        await e.sessions.finishSession(
+          id,
+          endedAt: now.toUtc(),
+          completed: true,
+        );
+        e.fake.online = false;
+        await e.uploader.runOnce(); // bekleme süresi kurulur
+        e.fake.online = true;
+      });
+      await showMenu(t, e);
+      expect(find.textContaining('network'), findsOneWidget);
+      await tapAction(t, 'send-now');
+      expect(e.fake.sessions, hasLength(1));
+      expect((await real(t, e.sessions.syncSummary)).pending, 0);
+      expect(find.textContaining('network'), findsNothing);
+    });
+  });
+
   testWidgets('failed sessions are listed with their code', (t) async {
     phone(t);
     await withClock(Clock.fixed(now), () async {

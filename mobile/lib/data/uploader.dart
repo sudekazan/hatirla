@@ -87,6 +87,7 @@ class Uploader {
             id,
             next: clock.now().add(retryDelay(attempts)),
             attempts: attempts,
+            error: e.code,
           );
           return UploadRunResult.someLeft;
         }

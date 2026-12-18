@@ -67,11 +67,15 @@ class SyncSummary {
     required this.pending,
     required this.failed,
     this.lastSentAt,
+    this.lastRetryError,
   });
 
   final int pending;
   final List<(int index, String code)> failed;
   final DateTime? lastSentAt;
+
+  /// Bekleyen bir oturumun son geçici gönderim hatası (ör. `network`).
+  final String? lastRetryError;
 }
 
 /// Yarım kalan bir oturumun durumu.
