@@ -77,6 +77,23 @@ docker compose -f <compose-dosyası> exec hatirla python -m app.cli create-parti
 Kod ve PIN'i bir kâğıda not edin; repoya, ekran görüntüsüne ya da mesaja koymayın.
 Sunucu kurulumunun ayrıntıları için: [../deploy/KURULUM.md](../deploy/KURULUM.md)
 
+## Telefon değiştirme
+
+Katılımcı telefonunu değiştirirse eski telefonun kaydı sunucuda iptal edilir,
+sonra yeni telefon aynı kodla kaydedilir:
+
+```bash
+docker compose -f <compose-dosyası> exec hatirla python -m app.cli revoke-device --code <katılımcı-kodu>
+```
+
+Eski telefon "araştırmacıyla iletişime geçin" ekranını gösterir. Yeni telefon,
+sunucuya gönderilmiş oturumları bilir ve kaldığı yerden devam eder; kalibrasyon
+yeniden yapılmaz.
+
+Telefonun değiştirildiği gün, eski telefonda o günün oturumu yapılmışsa yeni
+telefonda bir oturum daha açılabilir. Bu yüzden telefonu, o günün oturumundan
+sonra değil, bir sonraki günün oturumundan önce değiştirmek daha iyidir.
+
 ## Sesli yönergeler
 
 `assets/audio/` klasöründeki `.wav` dosyaları şimdilik sessiz yer tutuculardır.

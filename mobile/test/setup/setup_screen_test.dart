@@ -38,6 +38,30 @@ Future<void> runCalibrationWithoutTaps(WidgetTester t) async {
 }
 
 void main() {
+  testWidgets('setup keeps screen on while open', (t) async {
+    phone(t);
+    final now = DateTime(2027, 1, 5, 9, 26);
+    await withClock(Clock.fixed(now), () async {
+      final e = await enrolled(t, now);
+      final calls = <bool>[];
+      await t.pumpWidget(
+        HatirlaApp(
+          home: SetupScreen(
+            app: e.app,
+            cues: RecordingCuePlayer(),
+            rt: FakeRtClock(),
+            requestNotifications: () async => true,
+            keepScreenOn: (on) async => calls.add(on),
+          ),
+        ),
+      );
+      await t.pump();
+      expect(calls, [true]);
+      await t.pumpWidget(const SizedBox());
+      expect(calls, [true, false]);
+    });
+  });
+
   testWidgets('setup saves session 0 with daily time and calibration', (
     t,
   ) async {

@@ -6,6 +6,7 @@ import '../audio/cue_player.dart';
 import '../calibration/calibration_screen.dart';
 import '../calibration/frame_stats.dart';
 import '../core/local_date.dart';
+import '../core/screen_awake.dart';
 import '../core/time.dart';
 import '../protocol/protocol.dart';
 import '../rt/rt_clock.dart';
@@ -31,6 +32,7 @@ class SetupScreen extends StatefulWidget {
     required this.rt,
     required this.requestNotifications,
     this.measure = _defaultMeasure,
+    this.keepScreenOn = keepScreenOnWithWakelock,
   });
 
   final AppController app;
@@ -38,6 +40,9 @@ class SetupScreen extends StatefulWidget {
   final RtClock rt;
   final Future<bool> Function() requestNotifications;
   final Future<List<double>> Function() measure;
+
+  /// Kurulum ve kalibrasyon boyunca ekran kapanmaz.
+  final Future<void> Function(bool on) keepScreenOn;
 
   @override
   State<SetupScreen> createState() => _SetupScreenState();
@@ -51,6 +56,18 @@ class _SetupScreenState extends State<SetupScreen> {
   bool _busy = false;
 
   AppController get app => widget.app;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.keepScreenOn(true);
+  }
+
+  @override
+  void dispose() {
+    widget.keepScreenOn(false);
+    super.dispose();
+  }
 
   Future<void> _askNotifications() async {
     final ok = await widget.requestNotifications();

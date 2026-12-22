@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hatirla/core/local_date.dart';
 import 'package:hatirla/data/token_store.dart';
@@ -202,6 +203,44 @@ void main() {
     await expectLater(
       api.me(),
       throwsA(isA<ApiException>().having((e) => e.code, 'code', 'network')),
+    );
+  });
+
+  /// [delay] sonra cevap veren sunucuyla [call]'ı sahte zamanda çalıştırır.
+  Object? runAfter(
+    Duration delay,
+    Future<Object?> Function(ApiClient api) call, {
+    Object body = const {'trial_count': 3},
+  }) {
+    Object? outcome;
+    fakeAsync((async) {
+      final api = client(
+        MockClient((_) => Future.delayed(delay, () => json(200, body))),
+      );
+      call(api).then((v) => outcome = v, onError: (Object e) => outcome = e);
+      async.elapse(const Duration(seconds: 120));
+    });
+    return outcome;
+  }
+
+  test('upload waits up to 60 seconds', () {
+    expect(
+      runAfter(const Duration(seconds: 30), (a) => a.uploadSession({})),
+      3,
+    );
+  });
+
+  test('upload times out after 60 seconds', () {
+    expect(
+      runAfter(const Duration(seconds: 61), (a) => a.uploadSession({})),
+      isA<ApiException>().having((e) => e.code, 'code', 'network'),
+    );
+  });
+
+  test('me still times out after 20 seconds', () {
+    expect(
+      runAfter(const Duration(seconds: 21), (a) => a.me()),
+      isA<ApiException>().having((e) => e.code, 'code', 'network'),
     );
   });
 

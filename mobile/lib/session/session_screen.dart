@@ -2,25 +2,16 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app_controller.dart';
 import '../audio/cue_player.dart';
 import '../audio/cues.dart';
 import '../core/local_date.dart';
+import '../core/screen_awake.dart';
 import '../core/time.dart';
 import '../protocol/protocol.dart';
 import 'session_flow.dart';
 import 'widgets.dart';
-
-/// Ekranı açık tutar; eklenti yoksa (testler) sessizce geçer.
-Future<void> keepScreenOnWithWakelock(bool on) async {
-  try {
-    await WakelockPlus.toggle(enable: on);
-  } on Object {
-    // Ekran kilidi açılamazsa oturum yine sürer.
-  }
-}
 
 /// Yeni soru bu sürede belirir ve bu sürede dokunuş almaz (çift dokunmaya karşı).
 const Duration inputSettle = Duration(milliseconds: 400);

@@ -106,12 +106,16 @@ class ApiClient {
     required this.appVersion,
     required this.tokens,
     this.timeout = const Duration(seconds: 20),
+    this.uploadTimeout = const Duration(seconds: 60),
   });
 
   final Uri baseUrl;
   final String appVersion;
   final TokenStore tokens;
   final Duration timeout;
+
+  /// Oturum gönderimi büyük olabilir (yüzlerce deneme), yavaş bağlantıda uzun sürer.
+  final Duration uploadTimeout;
   final http.Client _client;
 
   Uri _url(String path) => baseUrl.replace(path: '${baseUrl.path}$path');
@@ -134,11 +138,12 @@ class ApiClient {
   }
 
   Future<Map<String, Object?>> _send(
-    Future<http.Response> Function() request,
-  ) async {
+    Future<http.Response> Function() request, {
+    Duration? timeout,
+  }) async {
     final http.Response res;
     try {
-      res = await request().timeout(timeout);
+      res = await request().timeout(timeout ?? this.timeout);
     } on TimeoutException {
       throw const ApiException(null, 'network');
     } on http.ClientException {
@@ -199,6 +204,7 @@ class ApiClient {
         headers: headers,
         body: jsonEncode(payload),
       ),
+      timeout: uploadTimeout,
     );
     return j['trial_count']! as int;
   }
