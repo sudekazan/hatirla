@@ -39,7 +39,7 @@ Uyku ve yorgunluk her oturumdan önce iki kısa soruyla kaydedilir.
 |---|---|---|---|
 | 0. Hazırlık | Aralık | Repo, tasarım belgesi, öneri metni revizyonu | Tamamlandı |
 | 1. Sunucu temeli | Aralık – Ocak | Veri modeli, mobil API, panel girişi, sunucu kurulumu | Tamamlandı |
-| 2. Mobil temel | Ocak | Kayıt, internetsiz çalışma, 14 günlük protokol, bildirim, ses, kalibrasyon | Geliştiriliyor |
+| 2. Mobil temel | Ocak | Kayıt, internetsiz çalışma, 14 günlük protokol, bildirim, ses, kalibrasyon | Tamamlandı |
 | 3. Görevler | Şubat – Mart | Dört görev ve eşit zorlukta uyaran setleri | Planlandı |
 | 4. Panel ve rapor | Mart – Nisan | Katılımcı listesi, rapor, PDF, dışa aktarım | Planlandı |
 | 5. Analiz ve doğrulama | Nisan | Analiz paketi, zamanlama doğrulaması, uçtan uca test | Planlandı |
