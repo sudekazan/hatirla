@@ -5,10 +5,36 @@ import 'package:hatirla/audio/cue_player.dart';
 import 'package:hatirla/audio/cues.dart';
 import 'package:hatirla/core/local_date.dart';
 import 'package:hatirla/protocol/protocol.dart';
+import 'package:hatirla/session/session_flow.dart';
 import 'package:hatirla/session/session_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app_env.dart';
+import '../support/fake_rt.dart';
+
+/// Kendine verilen bağlamı saklayan sahte görev.
+class RecordingTask implements TaskStep {
+  RecordingTask(this.task);
+
+  @override
+  final String task;
+  final contexts = <TaskStepContext>[];
+
+  @override
+  Widget build(TaskStepContext ctx) {
+    contexts.add(ctx);
+    return Center(
+      child: FilledButton(
+        key: Key('done-$task'),
+        onPressed: ctx.done,
+        child: const Text('bitti'),
+      ),
+    );
+  }
+
+  @override
+  void onInterrupted() {}
+}
 
 void phone(WidgetTester t) {
   t.view.physicalSize = const Size(1080, 2400);
@@ -67,6 +93,7 @@ void main() {
         HatirlaApp(
           home: SessionScreen(
             app: e.app,
+            rt: ManualRtClock(),
             start: e.app.state,
             cues: p,
             keepScreenOn: (_) async {},
@@ -119,6 +146,7 @@ void main() {
         HatirlaApp(
           home: SessionScreen(
             app: e.app,
+            rt: ManualRtClock(),
             start: e.app.state,
             cues: RecordingCuePlayer(),
             keepScreenOn: (_) async {},
@@ -149,6 +177,7 @@ void main() {
         HatirlaApp(
           home: SessionScreen(
             app: e.app,
+            rt: ManualRtClock(),
             start: e.app.state,
             cues: RecordingCuePlayer(),
             keepScreenOn: (_) async {},
@@ -200,6 +229,7 @@ void main() {
         HatirlaApp(
           home: SessionScreen(
             app: e.app,
+            rt: ManualRtClock(),
             start: e.app.state,
             cues: p,
             keepScreenOn: (_) async {},
@@ -229,6 +259,7 @@ void main() {
         HatirlaApp(
           home: SessionScreen(
             app: e.app,
+            rt: ManualRtClock(),
             start: e.app.state,
             cues: RecordingCuePlayer(),
             keepScreenOn: (on) async => calls.add(on),
@@ -254,6 +285,7 @@ void main() {
         HatirlaApp(
           home: SessionScreen(
             app: e.app,
+            rt: ManualRtClock(),
             start: e.app.state,
             cues: RecordingCuePlayer(),
             keepScreenOn: (_) async {},
@@ -271,6 +303,71 @@ void main() {
     });
   });
 
+  testWidgets('session screen passes attempts and index to tasks', (t) async {
+    phone(t);
+    final now = DateTime(2027, 1, 6, 9, 40);
+    await withClock(Clock.fixed(now), () async {
+      final e = await readyIn(t, now);
+      final id = await real(t, () async {
+        final id = await e.sessions.startSession(
+          index: 1,
+          localDate: LocalDate.fromDateTime(now),
+          startedAt: now.toUtc(),
+          tzOffsetMinutes: 180,
+          gapDays: 1,
+          appVersion: '0.1.0+1',
+        );
+        await e.sessions.setAnswers(id, sleep: 3, fatigue: 2);
+        // Uygulama görev sırasında kapanmış: kayıt açık kalmış.
+        final run = await e.sessions.startTaskRun(
+          id,
+          task: 'flanker',
+          setId: 'v1-s01-flanker',
+          startedAt: now.toUtc(),
+        );
+        expect(run, isPositive);
+        await e.app.refresh();
+        return id;
+      });
+      expect(e.app.state, isA<ResumeSession>());
+      final flanker = RecordingTask('flanker');
+      final choice = RecordingTask('choice_rt');
+      final rt = ManualRtClock();
+      final asked = <int>[];
+      await t.pumpWidget(
+        HatirlaApp(
+          home: SessionScreen(
+            app: e.app,
+            start: e.app.state,
+            cues: RecordingCuePlayer(),
+            rt: rt,
+            keepScreenOn: (_) async {},
+            tasksFor: (i) {
+              asked.add(i);
+              return [flanker, choice];
+            },
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(asked, [1]);
+      final ctx = flanker.contexts.last;
+      expect(ctx.sessionId, id);
+      expect(ctx.sessionIndex, 1);
+      expect(ctx.priorAttempts, 1);
+      expect(identical(ctx.rt, rt), isTrue);
+      final open = await real(
+        t,
+        () => e.sessions.db.query('task_runs', where: 'ended_at IS NULL'),
+      );
+      expect(open, isEmpty);
+
+      await t.tap(find.byKey(const Key('done-flanker')));
+      await t.pumpAndSettle();
+      expect(choice.contexts.last.priorAttempts, 0);
+    });
+  });
+
   Future<(AppEnv, RecordingCuePlayer)> openSession(
     WidgetTester t,
     DateTime now,
@@ -281,6 +378,7 @@ void main() {
       HatirlaApp(
         home: SessionScreen(
           app: e.app,
+          rt: ManualRtClock(),
           start: e.app.state,
           cues: p,
           keepScreenOn: (_) async {},

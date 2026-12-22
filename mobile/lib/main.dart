@@ -95,8 +95,13 @@ Future<void> main() async {
               cues: cues,
               onStart: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) =>
-                      SessionScreen(app: app, start: app.state, cues: cues),
+                  builder: (_) => SessionScreen(
+                    app: app,
+                    start: app.state,
+                    cues: cues,
+                    rt: rt,
+                    tasksFor: (i) => const [],
+                  ),
                 ),
               ),
               onUnlock: () =>

@@ -5,6 +5,7 @@ import 'package:hatirla/data/session_store.dart';
 import 'package:hatirla/session/session_flow.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/fake_rt.dart';
 import '../support/test_db.dart';
 
 class FakeTask extends TaskStep {
@@ -107,7 +108,10 @@ void main() {
     final ctx = TaskStepContext(
       store: SessionStore(await openTestDb()),
       sessionId: 'x',
+      sessionIndex: 3,
       cues: RecordingCuePlayer(),
+      rt: ManualRtClock(),
+      priorAttempts: 0,
       done: () => done++,
     );
     ctx.done();

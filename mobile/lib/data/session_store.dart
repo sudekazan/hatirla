@@ -156,13 +156,38 @@ class SessionStore {
       where: 'session_id = ? AND ended_at IS NOT NULL AND interrupted = 0',
       whereArgs: [id],
     );
+    final attempts = await taskAttempts(id);
     return SessionProgress(
       sleep: s['sleep'] as int?,
       fatigue: s['fatigue'] as int?,
       alone: _nb(s['alone']),
-      finishedTasks: {for (final r in runs) r['task']! as String},
+      // Kesintisiz biten görevler ve iki kez kesilip bırakılan görevler.
+      finishedTasks: {
+        for (final r in runs) r['task']! as String,
+        for (final e in attempts.entries)
+          if (e.value >= maxTaskAttempts) e.key,
+      },
     );
   }
+
+  /// Görev başına açılmış kayıt sayısı.
+  Future<Map<String, int>> taskAttempts(String sessionId) async {
+    final rows = await db.rawQuery(
+      'SELECT task, COUNT(*) AS n FROM task_runs WHERE session_id = ? '
+      'GROUP BY task ORDER BY MIN(id)',
+      [sessionId],
+    );
+    return {for (final r in rows) r['task']! as String: r['n']! as int};
+  }
+
+  /// Uygulama görev sırasında kapanmışsa açık kalan kayıtları kesilmiş sayar.
+  Future<void> closeOpenRuns(String sessionId, {required DateTime now}) =>
+      db.update(
+        'task_runs',
+        {'ended_at': isoUtc(now), 'interrupted': 1},
+        where: 'session_id = ? AND ended_at IS NULL',
+        whereArgs: [sessionId],
+      );
 
   Future<List<SessionRecord>> records() async {
     final rows = await db.query(

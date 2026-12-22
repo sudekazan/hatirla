@@ -6,3 +6,11 @@ class FakeRtClock extends RtClock {
   @override
   double nowMs() => clock.now().microsecondsSinceEpoch / 1000;
 }
+
+/// Elle ilerletilen tepki süresi saati: `t` ne ise `nowMs()` odur.
+class ManualRtClock extends RtClock {
+  double t = 0;
+
+  @override
+  double nowMs() => t;
+}

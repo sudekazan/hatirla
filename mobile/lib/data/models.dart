@@ -79,6 +79,9 @@ class SyncSummary {
 }
 
 /// Yarım kalan bir oturumun durumu.
+/// Bir görev bir oturumda en fazla bu kadar başlatılır (ilk deneme + bir kez baştan).
+const int maxTaskAttempts = 2;
+
 class SessionProgress {
   const SessionProgress({
     this.sleep,

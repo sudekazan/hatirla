@@ -10,6 +10,7 @@ import '../core/local_date.dart';
 import '../core/screen_awake.dart';
 import '../core/time.dart';
 import '../protocol/protocol.dart';
+import '../rt/rt_clock.dart';
 import 'session_flow.dart';
 import 'widgets.dart';
 
@@ -26,8 +27,8 @@ class SessionScreen extends StatefulWidget {
     required this.app,
     required this.start,
     required this.cues,
-    this.dailyTasks = const [],
-    this.closingTasks = const [],
+    required this.rt,
+    this.tasksFor = _noTasks,
     this.keepScreenOn = keepScreenOnWithWakelock,
   });
 
@@ -36,17 +37,23 @@ class SessionScreen extends StatefulWidget {
   /// `StartSession` ya da `ResumeSession`.
   final ProtocolState start;
   final CuePlayer cues;
-  final List<TaskStep> dailyTasks;
-  final List<TaskStep> closingTasks;
+  final RtClock rt;
+
+  /// Oturum numarasına göre görevler (sırasıyla).
+  final List<TaskStep> Function(int index) tasksFor;
   final Future<void> Function(bool on) keepScreenOn;
 
   @override
   State<SessionScreen> createState() => _SessionScreenState();
 }
 
+List<TaskStep> _noTasks(int index) => const [];
+
 class _SessionScreenState extends State<SessionScreen>
     with WidgetsBindingObserver {
   String? _id;
+  int _index = 0;
+  Map<String, int> _attempts = const {};
   List<SessionStep> _steps = const [];
   int _step = 0;
   bool _sleepAnswered = false;
@@ -118,16 +125,22 @@ class _SessionScreenState extends State<SessionScreen>
       return;
     }
     _id = id;
+    // Uygulama görev sırasında kapanmışsa açık kalan kayıt kesilmiş sayılır.
+    await app.sessions.closeOpenRuns(id, now: clock.now());
     final p = await app.sessions.progress(id);
+    final attempts = await app.sessions.taskAttempts(id);
     if (!mounted) return;
+    final tasks = widget.tasksFor(index);
     setState(() {
+      _index = index;
+      _attempts = attempts;
       _sleepAnswered = p.sleep != null;
       _steps = stepsFor(
         index,
         answered: p.sleep != null && p.fatigue != null,
         finishedTasks: p.finishedTasks,
-        dailyTasks: widget.dailyTasks,
-        closingTasks: widget.closingTasks,
+        dailyTasks: tasks,
+        closingTasks: tasks,
       );
       _step = 0;
     });
@@ -229,7 +242,10 @@ class _SessionScreenState extends State<SessionScreen>
         TaskStepContext(
           store: app.sessions,
           sessionId: _id!,
+          sessionIndex: _index,
           cues: widget.cues,
+          rt: widget.rt,
+          priorAttempts: _attempts[task.task] ?? 0,
           done: () => _next(at),
         ),
       ),

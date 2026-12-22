@@ -4,19 +4,32 @@ import '../audio/cue_player.dart';
 import '../audio/cues.dart';
 import '../data/session_store.dart';
 import '../protocol/protocol.dart';
+import '../rt/rt_clock.dart';
+
+export '../data/models.dart' show maxTaskAttempts;
 
 /// Bir görevin oturum içindeki çalışması için gerekenler.
 class TaskStepContext {
   const TaskStepContext({
     required this.store,
     required this.sessionId,
+    required this.sessionIndex,
     required this.cues,
+    required this.rt,
+    required this.priorAttempts,
     required this.done,
   });
 
   final SessionStore store;
   final String sessionId;
+  final int sessionIndex;
   final CuePlayer cues;
+
+  /// Tepki süresinin tek saati.
+  final RtClock rt;
+
+  /// Bu oturumda bu görev için daha önce açılmış (kesilmiş) kayıt sayısı.
+  final int priorAttempts;
 
   /// Görev bitince çağrılır; oturum sıradaki adıma geçer.
   final VoidCallback done;

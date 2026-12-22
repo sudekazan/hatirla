@@ -288,4 +288,67 @@ void main() {
       throwsA(anything),
     );
   });
+
+  Future<int> cutRun(SessionStore s, String id, String task, int minute) async {
+    final run = await s.startTaskRun(
+      id,
+      task: task,
+      setId: 'v1-s01-$task',
+      startedAt: DateTime.utc(2027, 1, 6, 7, minute),
+      restarted: minute > 1,
+    );
+    await s.endTaskRun(
+      run,
+      endedAt: DateTime.utc(2027, 1, 6, 7, minute, 30),
+      interrupted: true,
+    );
+    return run;
+  }
+
+  test('resume closes open run as interrupted', () async {
+    final (s, id) = await newSession();
+    final open = await s.startTaskRun(
+      id,
+      task: 'flanker',
+      setId: 'v1-s01-flanker',
+      startedAt: DateTime.utc(2027, 1, 6, 7, 1),
+    );
+    await s.addTrial(open, trial(0));
+    await s.closeOpenRuns(id, now: DateTime.utc(2027, 1, 6, 8));
+    final row = (await s.db.query(
+      'task_runs',
+      where: 'id = ?',
+      whereArgs: [open],
+    )).single;
+    expect(row['ended_at'], '2027-01-06T08:00:00.000Z');
+    expect(row['interrupted'], 1);
+    expect(await s.db.query('trials'), hasLength(1));
+    expect(await s.taskAttempts(id), {'flanker': 1});
+  });
+
+  test('closeOpenRuns leaves finished runs alone', () async {
+    final (s, id) = await newSession();
+    final done = await s.startTaskRun(
+      id,
+      task: 'flanker',
+      setId: 'v1-s01-flanker',
+      startedAt: DateTime.utc(2027, 1, 6, 7, 1),
+    );
+    await s.endTaskRun(done, endedAt: DateTime.utc(2027, 1, 6, 7, 3));
+    await s.closeOpenRuns(id, now: DateTime.utc(2027, 1, 6, 8));
+    final row = (await s.db.query('task_runs')).single;
+    expect(row['ended_at'], '2027-01-06T07:03:00.000Z');
+    expect(row['interrupted'], 0);
+  });
+
+  test('task with two attempts is skipped', () async {
+    final (s, id) = await newSession();
+    await cutRun(s, id, 'flanker', 1);
+    expect((await s.progress(id)).finishedTasks, isEmpty);
+    await cutRun(s, id, 'flanker', 2);
+    await cutRun(s, id, 'choice_rt', 3);
+    expect(await s.taskAttempts(id), {'flanker': 2, 'choice_rt': 1});
+    expect((await s.progress(id)).finishedTasks, {'flanker'});
+    expect(maxTaskAttempts, 2);
+  });
 }
