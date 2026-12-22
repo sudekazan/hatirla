@@ -1,0 +1,59 @@
+{
+  "id": "3f1c2a4e-8b7d-4c21-9a5e-0d6b7c8e9f10",
+  "session_index": 0,
+  "local_date": "2027-01-05",
+  "started_at": "2027-01-05T07:00:00.000Z",
+  "ended_at": "2027-01-05T07:12:30.000Z",
+  "tz_offset_minutes": 180,
+  "gap_days": null,
+  "sleep": 4,
+  "fatigue": 2,
+  "alone": true,
+  "completed": true,
+  "stimulus_version": "v1",
+  "app_version": "0.1.0+1",
+  "daily_time": "09:30",
+  "calibration": {
+    "refresh_rate_hz": 60.1,
+    "frame_interval_mean_ms": 16.64,
+    "frame_interval_sd_ms": 0.42,
+    "frame_interval_max_ms": 33.5,
+    "frames_measured": 240
+  },
+  "task_runs": [
+    {
+      "task": "calibration",
+      "set_id": "calibration-v1",
+      "started_at": "2027-01-05T07:05:00.000Z",
+      "ended_at": "2027-01-05T07:06:10.000Z",
+      "interrupted": false,
+      "restarted": false,
+      "trials": [
+        {
+          "index": 0,
+          "phase": "test",
+          "stimulus": {"wait_ms": 1500},
+          "response": {"tap": true},
+          "correct": true,
+          "onset_ms": 1520.5,
+          "response_ms": 1832.25,
+          "rt_ms": 311.75,
+          "raw_event_ms": 98231.5,
+          "timed_out": false
+        },
+        {
+          "index": 1,
+          "phase": "test",
+          "stimulus": {"wait_ms": 2700},
+          "response": null,
+          "correct": false,
+          "onset_ms": 5100.5,
+          "response_ms": null,
+          "rt_ms": null,
+          "raw_event_ms": null,
+          "timed_out": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# Hatırla sesli yönergeleri. Her satır: <id><TAB><metin>
+# Sesler server/tools/generate_audio.py ile üretilir.
+home_start	Bugünkü görevlere başlamak için büyük düğmeye dokunun.
+done_today	Bugünkü görevler tamam. Yarın görüşmek üzere.
+q_sleep	Dün gece nasıl uyudunuz? Size uyan yüze dokunun.
+q_fatigue	Şu an ne kadar yorgunsunuz? Size uyan yüze dokunun.
+q_alone	Görevleri tek başınıza mı yaptınız? Tek başınıza yaptıysanız tek kişiye, yardım aldıysanız iki kişiye dokunun.
+session_thanks	Teşekkürler, bugünkü görevler bitti.
+all_done	Tüm görevler tamamlandı. Teşekkür ederiz.
+calib_intro	Ekranın ortasında büyük bir daire belirince ekranın herhangi bir yerine hemen dokunun.
+calib_done	Teşekkürler.
+contact_researcher	Lütfen araştırmacıyla iletişime geçin.

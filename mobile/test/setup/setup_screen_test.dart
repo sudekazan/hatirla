@@ -1,0 +1,156 @@
+import 'package:clock/clock.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hatirla/app.dart';
+import 'package:hatirla/app_controller.dart';
+import 'package:hatirla/audio/cue_player.dart';
+import 'package:hatirla/core/local_date.dart';
+import 'package:hatirla/protocol/protocol.dart';
+import 'package:hatirla/setup/setup_screen.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/app_env.dart';
+import '../support/fake_rt.dart';
+
+void phone(WidgetTester t) {
+  t.view.physicalSize = const Size(1080, 2400);
+  t.view.devicePixelRatio = 3;
+  addTearDown(t.view.reset);
+}
+
+Future<T> real<T>(WidgetTester t, Future<T> Function() f) async =>
+    (await t.runAsync(f)) as T;
+
+Future<AppEnv> enrolled(WidgetTester t, DateTime now) => real(t, () async {
+  final e = await AppEnv.create();
+  e.fake.now = () => now.toUtc();
+  await withClock(Clock.fixed(now), () => e.enroller.enroll('K7M4QX'));
+  await withClock(Clock.fixed(now), e.app.start);
+  return e;
+});
+
+Future<void> runCalibrationWithoutTaps(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('calib-start')));
+  for (var i = 0; i < 12; i++) {
+    await t.pump(const Duration(seconds: 3));
+    await t.pump(const Duration(seconds: 3));
+  }
+  await t.pump(const Duration(seconds: 1));
+}
+
+void main() {
+  testWidgets('setup saves session 0 with daily time and calibration', (
+    t,
+  ) async {
+    phone(t);
+    final now = DateTime(2027, 1, 5, 9, 26);
+    await withClock(Clock.fixed(now), () async {
+      final e = await enrolled(t, now);
+      expect(e.app.screen, AppScreen.setup);
+      var asked = 0;
+      await t.pumpWidget(
+        HatirlaApp(
+          home: SetupScreen(
+            app: e.app,
+            cues: RecordingCuePlayer(),
+            rt: FakeRtClock(),
+            measure: () async => List.filled(119, 16.667),
+            requestNotifications: () async {
+              asked++;
+              return true;
+            },
+          ),
+        ),
+      );
+      await t.pump();
+      expect(find.text('09:30'), findsOneWidget); // sonraki 5 dakika
+      await t.tap(find.byKey(const Key('notify')));
+      await t.pump();
+      expect(asked, 1);
+      await t.tap(find.byKey(const Key('calibrate')));
+      await t.pump();
+      await t.pump();
+      await runCalibrationWithoutTaps(t);
+      final rec = (await real(t, e.sessions.records)).single;
+      expect((rec.index, rec.completed, rec.finalized), (0, true, true));
+      final p = await real(t, () => e.sessions.uploadPayload(rec.id));
+      expect(p['session_index'], 0);
+      expect(p['gap_days'], isNull);
+      expect(p['daily_time'], '09:30');
+      expect(p['calibration'], isNotNull);
+      expect((p['task_runs'] as List).first['task'], 'calibration');
+      expect(await real(t, e.settings.getDailyTime), '09:30');
+      expect(e.fake.sessions.containsKey(rec.id), isTrue);
+      expect(e.app.state, isA<DoneToday>());
+      expect(e.app.screen, AppScreen.home);
+    });
+  });
+
+  testWidgets('interrupted setup restarts calibration in the same session 0', (
+    t,
+  ) async {
+    phone(t);
+    final now = DateTime(2027, 1, 5, 9, 26);
+    await withClock(Clock.fixed(now), () async {
+      final e = await enrolled(t, now);
+      final id = await real(t, () async {
+        final id = await e.sessions.startSession(
+          index: 0,
+          localDate: LocalDate.fromDateTime(now),
+          startedAt: now.toUtc(),
+          tzOffsetMinutes: 180,
+          gapDays: null,
+          appVersion: '0.1.0+1',
+          dailyTime: '09:30',
+        );
+        await e.sessions.startTaskRun(
+          id,
+          task: 'calibration',
+          setId: 'calibration-v1',
+          startedAt: now.toUtc(),
+        );
+        await withClock(Clock.fixed(now), e.app.refresh);
+        return id;
+      });
+      expect(e.app.state, isA<ResumeSession>());
+      await t.pumpWidget(
+        HatirlaApp(
+          home: SetupScreen(
+            app: e.app,
+            cues: RecordingCuePlayer(),
+            rt: FakeRtClock(),
+            measure: () async => List.filled(119, 16.667),
+            requestNotifications: () async => true,
+          ),
+        ),
+      );
+      await t.pump();
+      await t.tap(find.byKey(const Key('calibrate')));
+      await t.pump();
+      await t.pump();
+      await runCalibrationWithoutTaps(t);
+      final records = await real(t, e.sessions.records);
+      expect(records.map((r) => r.id), [id]);
+      final runs =
+          (await real(t, () => e.sessions.uploadPayload(id)))['task_runs']
+              as List;
+      expect(runs.map((r) => r['restarted']), [false, true]);
+      expect((runs.last['trials'] as List), hasLength(12));
+    });
+  });
+
+  test('next five minutes', () {
+    expect(
+      nextFiveMinutes(DateTime(2027, 1, 5, 9, 26)),
+      const TimeOfDay(hour: 9, minute: 30),
+    );
+    expect(
+      nextFiveMinutes(DateTime(2027, 1, 5, 9, 25)),
+      const TimeOfDay(hour: 9, minute: 30),
+    );
+    expect(
+      nextFiveMinutes(DateTime(2027, 1, 5, 23, 58)),
+      const TimeOfDay(hour: 0, minute: 0),
+    );
+    expect(formatHm(const TimeOfDay(hour: 7, minute: 5)), '07:05');
+  });
+}
