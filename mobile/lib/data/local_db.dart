@@ -1,6 +1,13 @@
 import 'package:sqflite/sqflite.dart';
 
-const int localDbVersion = 1;
+/// Sırayla uygulanan göçler: `localMigrations[i]`, sürüm `i+1`'den `i+2`'ye
+/// geçiştir. Eklenen göç asla değiştirilmez ya da silinmez.
+const List<List<String>> localMigrations = [];
+
+/// Şema v1'in üstüne [migrations] uygulanınca ulaşılan sürüm.
+int localDbVersionFor(List<List<String>> migrations) => 1 + migrations.length;
+
+final int localDbVersion = localDbVersionFor(localMigrations);
 
 const List<String> _schemaV1 = [
   '''
@@ -57,20 +64,39 @@ const List<String> _schemaV1 = [
   'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)',
 ];
 
-/// Uygulamanın yerel veritabanını açar (gerekirse şemayı kurar).
-Future<Database> openLocalDb({String? path, DatabaseFactory? factory}) async {
+/// Uygulamanın yerel veritabanını açar: yeni kurulumda şemayı kurar,
+/// eski bir sürümü [migrations] ile günceller.
+Future<Database> openLocalDb({
+  String? path,
+  DatabaseFactory? factory,
+  List<List<String>> migrations = localMigrations,
+}) async {
   final f = factory ?? databaseFactory;
   final p = path ?? '${await f.getDatabasesPath()}/hatirla.db';
+
+  Future<void> migrate(Database db, int from, int to) =>
+      db.transaction((tx) async {
+        for (var v = from; v < to; v++) {
+          for (final sql in migrations[v - 1]) {
+            await tx.execute(sql);
+          }
+        }
+      });
+
   return f.openDatabase(
     p,
     options: OpenDatabaseOptions(
-      version: localDbVersion,
+      version: localDbVersionFor(migrations),
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         for (final sql in _schemaV1) {
           await db.execute(sql);
         }
+        await migrate(db, 1, version);
       },
+      onUpgrade: migrate,
+      // Daha eski bir uygulama sürümü: veriye dokunulmaz (varsayılan reddeder).
+      onDowngrade: (db, oldVersion, newVersion) async {},
     ),
   );
 }
