@@ -1,0 +1,176 @@
+{
+  "version": "v1",
+  "session": 0,
+  "tasks": {
+    "object_location": {
+      "set_id": "v1-s00-object_location",
+      "grid": {
+        "rows": 4,
+        "cols": 4
+      },
+      "pairs": [
+        {
+          "object": "apple",
+          "cell": 11
+        },
+        {
+          "object": "pencil",
+          "cell": 0
+        },
+        {
+          "object": "clock",
+          "cell": 5
+        },
+        {
+          "object": "ball",
+          "cell": 14
+        }
+      ],
+      "study_order": [
+        "clock",
+        "ball",
+        "pencil",
+        "apple"
+      ],
+      "immediate_recall_order": [
+        "apple",
+        "pencil",
+        "clock",
+        "ball"
+      ],
+      "delayed_recall_order": null
+    },
+    "flanker": {
+      "set_id": "v1-s00-flanker",
+      "warmup": [],
+      "trials": [
+        {
+          "target": "left",
+          "congruent": false,
+          "iti_ms": 660
+        },
+        {
+          "target": "right",
+          "congruent": false,
+          "iti_ms": 600
+        },
+        {
+          "target": "left",
+          "congruent": false,
+          "iti_ms": 770
+        },
+        {
+          "target": "right",
+          "congruent": true,
+          "iti_ms": 1000
+        },
+        {
+          "target": "left",
+          "congruent": true,
+          "iti_ms": 710
+        },
+        {
+          "target": "right",
+          "congruent": true,
+          "iti_ms": 890
+        },
+        {
+          "target": "right",
+          "congruent": false,
+          "iti_ms": 830
+        },
+        {
+          "target": "left",
+          "congruent": true,
+          "iti_ms": 940
+        }
+      ]
+    },
+    "choice_rt": {
+      "set_id": "v1-s00-choice_rt",
+      "warmup": [],
+      "trials": [
+        {
+          "side": "left",
+          "wait_ms": 1200
+        },
+        {
+          "side": "left",
+          "wait_ms": 1800
+        },
+        {
+          "side": "left",
+          "wait_ms": 1600
+        },
+        {
+          "side": "right",
+          "wait_ms": 800
+        },
+        {
+          "side": "right",
+          "wait_ms": 1000
+        },
+        {
+          "side": "right",
+          "wait_ms": 1400
+        }
+      ]
+    },
+    "spatial_span": {
+      "set_id": "v1-s00-spatial_span",
+      "layout": [
+        [
+          0.15,
+          0.1
+        ],
+        [
+          0.55,
+          0.09
+        ],
+        [
+          0.85,
+          0.22
+        ],
+        [
+          0.35,
+          0.3
+        ],
+        [
+          0.7,
+          0.45
+        ],
+        [
+          0.12,
+          0.52
+        ],
+        [
+          0.45,
+          0.62
+        ],
+        [
+          0.85,
+          0.75
+        ],
+        [
+          0.25,
+          0.88
+        ]
+      ],
+      "sequences": [
+        [
+          8,
+          7
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          1,
+          7,
+          3
+        ]
+      ]
+    }
+  }
+}

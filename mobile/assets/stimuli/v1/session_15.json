@@ -1,0 +1,59 @@
+{
+  "version": "v1",
+  "session": 15,
+  "tasks": {
+    "object_location": {
+      "set_id": "v1-s15-object_location",
+      "grid": {
+        "rows": 4,
+        "cols": 4
+      },
+      "pairs": [
+        {
+          "object": "teapot",
+          "cell": 1
+        },
+        {
+          "object": "cup",
+          "cell": 8
+        },
+        {
+          "object": "nazar",
+          "cell": 5
+        },
+        {
+          "object": "key",
+          "cell": 3
+        },
+        {
+          "object": "glasses",
+          "cell": 4
+        },
+        {
+          "object": "umbrella",
+          "cell": 10
+        },
+        {
+          "object": "prayer_beads",
+          "cell": 15
+        },
+        {
+          "object": "bread",
+          "cell": 14
+        }
+      ],
+      "study_order": null,
+      "immediate_recall_order": null,
+      "delayed_recall_order": [
+        "nazar",
+        "glasses",
+        "bread",
+        "key",
+        "teapot",
+        "umbrella",
+        "cup",
+        "prayer_beads"
+      ]
+    }
+  }
+}
