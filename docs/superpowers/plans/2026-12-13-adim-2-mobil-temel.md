@@ -816,14 +816,24 @@ test('scenario B: day 22 expires and blocks new sessions', () async {});
 
 Bu görev Sudenur'un bilgisayarında ve telefonlarında yapılır. Claude adımları tek tek anlatır, çıktıları birlikte okuruz. Sunucuda elle dosya değiştirilmez.
 
-- [ ] **Adım 1:** Sudenur'un bilgisayarında `git fetch` ve `git switch adim-2-mobil-temel`; `cd mobile && flutter pub get && flutter test`. Expected: tüm testler PASS.
-- [ ] **Adım 2:** Sunucuda test katılımcısı: `create-participant --age 70 --sex E --education-years 5` (kod ve PIN not edilir, repoya yazılmaz).
-- [ ] **Adım 3:** Android telefonda `flutter run --release`; iPhone'da Xcode ile imzalayıp `flutter run --release`. Her iki telefonda: kodu elle girerek kayıt, bildirim izni, günlük saat, kalibrasyon. Expected: ana ekranda "bugün tamam" durumu; sunucuda oturum 0 ve 12 kalibrasyon denemesi (`sessions`, `trials` tablolarında).
-- [ ] **Adım 4:** Uçak modunda bir günlük oturum (ertesi gün ya da test katılımcısının `session1_date`'i uygun olduğunda), sonra internet açılınca gönderim. Expected: sunucuda deneme sayısı telefondakiyle aynı.
-- [ ] **Adım 5:** Araştırmacı menüsü: köşeye 5 sn bas, PIN, "Gönderim durumu" ve "Günlük saati değiştir".
-- [ ] **Adım 6:** İkinci telefonun kaydı reddedilmeli (`device_already_enrolled` mesajı). Panelden ya da `revoke-device` komutuyla ilk telefon iptal edilince ikinci telefon kaydolmalı ve protokol kaldığı yerden sürmeli.
-- [ ] **Adım 7:** Gerçek sesler: Sudenur'un bilgisayarında `pip install piper-tts`, bir Türkçe Piper ses modeli indirilir, modelin lisansının dağıtıma izin verdiği kontrol edilir, `cd server && python -m tools.generate_audio --piper-model <model.onnx>`; sesler dinlenir. Uygunsa commit edilir ve `LISANS.md`'ye model adı ve lisansı yazılır. Uygun değilse bulut ses seçeneği konuşulur (tasarım belgesi Bölüm 10).
-- [ ] **Adım 8:** Test katılımcısı ve cihazları sunucudan silinir ya da Adım 4'teki temizlikte silinmek üzere not edilir.
+- [x] **Adım 1:** Sudenur'un bilgisayarında `git fetch` ve `git switch adim-2-mobil-temel`; `cd mobile && flutter pub get && flutter test`. Expected: tüm testler PASS.
+- [x] **Adım 2:** Sunucuda test katılımcısı: `create-participant --age 70 --sex E --education-years 5` (kod ve PIN not edilir, repoya yazılmaz).
+- [x] **Adım 3:** Android telefonda `flutter run --release`; iPhone'da Xcode ile imzalayıp `flutter run --release`. Her iki telefonda: kodu elle girerek kayıt, bildirim izni, günlük saat, kalibrasyon. Expected: ana ekranda "bugün tamam" durumu; sunucuda oturum 0 ve 12 kalibrasyon denemesi (`sessions`, `trials` tablolarında).
+- [x] **Adım 4:** Uçak modunda bir günlük oturum (ertesi gün ya da test katılımcısının `session1_date`'i uygun olduğunda), sonra internet açılınca gönderim. Expected: sunucuda deneme sayısı telefondakiyle aynı.
+- [x] **Adım 5:** Araştırmacı menüsü: köşeye 5 sn bas, PIN, "Gönderim durumu" ve "Günlük saati değiştir".
+- [x] **Adım 6:** İkinci telefonun kaydı reddedilmeli (`device_already_enrolled` mesajı). Panelden ya da `revoke-device` komutuyla ilk telefon iptal edilince ikinci telefon kaydolmalı ve protokol kaldığı yerden sürmeli.
+- [x] **Adım 7:** Gerçek sesler: Sudenur'un bilgisayarında `pip install piper-tts`, bir Türkçe Piper ses modeli indirilir, modelin lisansının dağıtıma izin verdiği kontrol edilir, `cd server && python -m tools.generate_audio --piper-model <model.onnx>`; sesler dinlenir. Uygunsa commit edilir ve `LISANS.md`'ye model adı ve lisansı yazılır. Uygun değilse bulut ses seçeneği konuşulur (tasarım belgesi Bölüm 10).
+- [x] **Adım 8:** Test katılımcısı ve cihazları sunucudan silinir ya da Adım 4'teki temizlikte silinmek üzere not edilir.
+
+**Sonuçlar (18–22 Aralık 2026):**
+- Adım 1–3: iPhone'da (iOS 27) kayıt, bildirim izni, günlük saat, kalibrasyon ve oturum 0 tamam; oturum 0 sunucuda. iPhone derlemesi Xcode'dan değil Terminal'de `flutter run` ile yapılmalı (Xcode'dan derleyince `audioplayers_darwin` modülü bulunamıyor).
+- Adım 4: Uçak modunda yapılan oturum telefonda bekledi. Aynı gece barındırma firması sunucunun IP adresini değiştirdiği için sunucuya birkaç saat ulaşılamadı (`network` hatası); DNS güncellenince oturum uygulama açılışında kendiliğinden gönderildi. Veri kaybı olmadı.
+- Adım 5: Araştırmacı menüsü, PIN, gönderim durumu, "Şimdi gönder" ve "Günlük saati değiştir" çalışıyor; hatırlatma bildirimi yeni saatte geldi.
+- Adım 6: Android telefon (Samsung, Android 16) iPhone kayıtlıyken `device_already_enrolled` mesajıyla reddedildi. `revoke-device` sonrasında kaydoldu, kalibrasyon ve kurulum istemeden kaldığı oturumdan devam etti; günlük oturum sunucuya gitti. İptal edilen iPhone "araştırmacıyla iletişime geçin" ekranına geçti. Android'de hatırlatma bildirimi geldi (telefon tarihi ileri alınarak denendi).
+- Adım 7: Piper `tr_TR-dfki-medium` sesleri üretildi ve dinlendi; lisans `mobile/assets/audio/LISANS.md`'de (CC BY-NC-SA 4.0).
+- Adım 8: Test katılımcıları Adım 4'teki temizlikte silinmek üzere not edildi.
+- Bulunan sorun: AGP 9.3'ün lint aracı JDK 21 istiyor; Mac'teki JDK 17 ile release APK derlemesi `lintVitalAnalyzeRelease` adımında düştü. Mac'te Android Studio'nun JDK'sı kullanıldı (`flutter config --jdk-dir`); CI artık JDK 21 ile release APK da derliyor.
+- Denenmeyenler: Android'de kalibrasyon ve oturum 0 (telefon değişiminde atlandığı için); telefon değiştirilen gün ikinci oturum (bilinen küçük eksik).
 
 ---
 
