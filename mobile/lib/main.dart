@@ -12,6 +12,7 @@ import 'app.dart';
 import 'app_controller.dart';
 import 'audio/cue_player.dart';
 import 'audio/cues.dart';
+import 'core/full_screen.dart';
 import 'data/local_db.dart';
 import 'data/session_store.dart';
 import 'data/settings_store.dart';
@@ -73,72 +74,74 @@ Future<void> main() async {
   );
 
   runApp(
-    HatirlaApp(
-      home: _Lifecycle(
-        app: app,
-        uploader: uploader,
-        child: HatirlaRoot(
+    KeepFullScreen(
+      child: HatirlaApp(
+        home: _Lifecycle(
           app: app,
-          screenFor: (context) => switch (app.screen) {
-            AppScreen.loading => const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            ),
-            AppScreen.enroll => EnrollScreen(
-              controller: enroller,
-              onEnrolled: app.afterEnroll,
-            ),
-            AppScreen.setup => SetupScreen(
-              app: app,
-              cues: cues,
-              rt: rt,
-              requestNotifications: reminders.requestPermission,
-            ),
-            AppScreen.home => HomeScreen(
-              state: app.state,
-              dotsDone: app.dotsDone,
-              cues: cues,
-              onStart: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => SessionScreen(
-                    app: app,
-                    start: app.state,
-                    cues: cues,
-                    rt: rt,
-                    tasksFor: (i) => dailyTasks(stimuli, i),
+          uploader: uploader,
+          child: HatirlaRoot(
+            app: app,
+            screenFor: (context) => switch (app.screen) {
+              AppScreen.loading => const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              ),
+              AppScreen.enroll => EnrollScreen(
+                controller: enroller,
+                onEnrolled: app.afterEnroll,
+              ),
+              AppScreen.setup => SetupScreen(
+                app: app,
+                cues: cues,
+                rt: rt,
+                requestNotifications: reminders.requestPermission,
+              ),
+              AppScreen.home => HomeScreen(
+                state: app.state,
+                dotsDone: app.dotsDone,
+                cues: cues,
+                onStart: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SessionScreen(
+                      app: app,
+                      start: app.state,
+                      cues: cues,
+                      rt: rt,
+                      tasksFor: (i) => dailyTasks(stimuli, i),
+                    ),
                   ),
                 ),
+                onUnlock: () => openResearcherMenu(
+                  context,
+                  app,
+                  deviceModel: device.model,
+                  rt: rt,
+                  cues: cues,
+                ),
               ),
-              onUnlock: () => openResearcherMenu(
-                context,
-                app,
-                deviceModel: device.model,
-                rt: rt,
+              AppScreen.revoked => RevokedScreen(
+                cue: Cue.contactResearcher,
                 cues: cues,
+                onUnlock: () => openResearcherMenu(
+                  context,
+                  app,
+                  deviceModel: device.model,
+                  rt: rt,
+                  cues: cues,
+                ),
               ),
-            ),
-            AppScreen.revoked => RevokedScreen(
-              cue: Cue.contactResearcher,
-              cues: cues,
-              onUnlock: () => openResearcherMenu(
-                context,
-                app,
-                deviceModel: device.model,
-                rt: rt,
+              AppScreen.thanks => ThanksScreen(
+                cue: Cue.allDone,
                 cues: cues,
+                onUnlock: () => openResearcherMenu(
+                  context,
+                  app,
+                  deviceModel: device.model,
+                  rt: rt,
+                  cues: cues,
+                ),
               ),
-            ),
-            AppScreen.thanks => ThanksScreen(
-              cue: Cue.allDone,
-              cues: cues,
-              onUnlock: () => openResearcherMenu(
-                context,
-                app,
-                deviceModel: device.model,
-                rt: rt,
-                cues: cues,
-              ),
-            ),
-          },
+            },
+          ),
         ),
       ),
     ),

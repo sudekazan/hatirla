@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../audio/cues.dart';
-import '../core/full_screen.dart';
 import '../session/session_flow.dart';
 import '../stimuli/stimuli.dart';
 import 'two_choice_task.dart';
@@ -55,15 +54,12 @@ Widget choiceRtStimulus(TwoChoiceTrial t) => Builder(
 
 /// Seçimli tepki görevi: daire hangi taraftaysa o taraftaki düğme.
 class ChoiceRtTask implements TaskStep {
-  ChoiceRtTask(this.set, {this.sinkFor, this.fullScreen = setTaskFullScreen});
+  ChoiceRtTask(this.set, {this.sinkFor});
 
   final ChoiceRtSet set;
 
   /// Testler için; verilmezse denemeler oturum kaydına yazılır.
   final TrialSink Function(TaskStepContext ctx)? sinkFor;
-
-  /// Testler için; gerçekte sistem çubuklarını gizler.
-  final Future<void> Function(bool on) fullScreen;
 
   final _interruptions = ValueNotifier<int>(0);
 
@@ -88,7 +84,6 @@ class ChoiceRtTask implements TaskStep {
     priorAttempts: ctx.priorAttempts,
     onDone: ctx.done,
     interruptions: _interruptions,
-    fullScreen: fullScreen,
   );
 
   @override
