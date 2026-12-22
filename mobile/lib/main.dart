@@ -116,20 +116,35 @@ Future<void> main() async {
                   ),
                 ),
               ),
-              onUnlock: () =>
-                  openResearcherMenu(context, app, deviceModel: device.model),
+              onUnlock: () => openResearcherMenu(
+                context,
+                app,
+                deviceModel: device.model,
+                rt: rt,
+                cues: cues,
+              ),
             ),
             AppScreen.revoked => RevokedScreen(
               cue: Cue.contactResearcher,
               cues: cues,
-              onUnlock: () =>
-                  openResearcherMenu(context, app, deviceModel: device.model),
+              onUnlock: () => openResearcherMenu(
+                context,
+                app,
+                deviceModel: device.model,
+                rt: rt,
+                cues: cues,
+              ),
             ),
             AppScreen.thanks => ThanksScreen(
               cue: Cue.allDone,
               cues: cues,
-              onUnlock: () =>
-                  openResearcherMenu(context, app, deviceModel: device.model),
+              onUnlock: () => openResearcherMenu(
+                context,
+                app,
+                deviceModel: device.model,
+                rt: rt,
+                cues: cues,
+              ),
             ),
           },
         ),

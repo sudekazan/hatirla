@@ -2,11 +2,13 @@ import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hatirla/app.dart';
 import 'package:hatirla/app_controller.dart';
+import 'package:hatirla/audio/cue_player.dart';
 import 'package:hatirla/core/local_date.dart';
 import 'package:hatirla/researcher/researcher_menu.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app_env.dart';
+import '../support/fake_rt.dart';
 import '../support/fake_server.dart';
 
 void phone(WidgetTester t) {
@@ -35,6 +37,8 @@ Future<void> showMenu(WidgetTester t, AppEnv e, {TimeOfDay? picked}) async {
       home: ResearcherMenu(
         app: e.app,
         deviceModel: 'Pixel 7',
+        rt: ManualRtClock(),
+        cues: RecordingCuePlayer(),
         pickTime: (_, _) async => picked,
       ),
     ),
@@ -70,6 +74,11 @@ void main() {
       expect(await real(t, e.settings.getDailyTime), '10:45');
       expect(await real(t, e.settings.getPendingDailyTime), '10:45');
       expect(e.reminders.calls, before + 1);
+      await t.scrollUntilVisible(
+        find.text('10:45'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('10:45'), findsOneWidget);
     });
   });
@@ -252,5 +261,23 @@ void main() {
       expect(find.textContaining('gönderilmemiş'), findsOneWidget);
       expect(await real(t, e.tokens.read), isNotNull);
     });
+  });
+
+  testWidgets('timing check opens from the menu', (t) async {
+    phone(t);
+    final e = await enrolled(t);
+    await showMenu(t, e);
+    await tapAction(t, 'rt-validation');
+    await t.pump();
+    expect(find.byKey(const Key('task-start')), findsOneWidget);
+  });
+
+  testWidgets('last timing result opens from the menu', (t) async {
+    phone(t);
+    final e = await enrolled(t);
+    await showMenu(t, e);
+    await tapAction(t, 'rt-last-result');
+    await t.pump();
+    expect(find.byKey(const Key('rt-none')), findsOneWidget);
   });
 }

@@ -39,6 +39,10 @@ class SettingsStore {
 
   Future<void> setStatus(ParticipantStatus v) => _set('status', v.name);
 
+  /// Son zamanlama denemesinin sonucu (JSON; sunucuya gönderilmez).
+  Future<String?> getRtValidationResult() => _get('rt_validation');
+  Future<void> setRtValidationResult(String? v) => _set('rt_validation', v);
+
   Future<String?> getDailyTime() => _get('daily_time');
   Future<void> setDailyTime(String? v) => _set('daily_time', v);
 

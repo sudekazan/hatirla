@@ -2,11 +2,14 @@ import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_controller.dart';
+import '../audio/cue_player.dart';
 import '../data/models.dart';
 import '../net/api_client.dart';
 import '../protocol/protocol.dart';
+import '../rt/rt_clock.dart';
 import '../setup/setup_screen.dart' show formatHm, nextFiveMinutes;
 import 'pin.dart';
+import 'rt_validation_screen.dart';
 
 Future<TimeOfDay?> _showTimePicker(BuildContext context, TimeOfDay initial) =>
     showTimePicker(
@@ -23,6 +26,8 @@ Future<void> openResearcherMenu(
   BuildContext context,
   AppController app, {
   String? deviceModel,
+  RtClock? rt,
+  CuePlayer? cues,
 }) async {
   final hash = await app.settings.getPinHash();
   if (hash == null || !context.mounted) return;
@@ -30,7 +35,12 @@ Future<void> openResearcherMenu(
   if (ok != true || !context.mounted) return;
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => ResearcherMenu(app: app, deviceModel: deviceModel),
+      builder: (_) => ResearcherMenu(
+        app: app,
+        deviceModel: deviceModel,
+        rt: rt,
+        cues: cues,
+      ),
     ),
   );
 }
@@ -57,11 +67,17 @@ class ResearcherMenu extends StatefulWidget {
     super.key,
     required this.app,
     this.deviceModel,
+    this.rt,
+    this.cues,
     this.pickTime = _showTimePicker,
   });
 
   final AppController app;
   final String? deviceModel;
+
+  /// Verilirse zamanlama denemesi menüde görünür.
+  final RtClock? rt;
+  final CuePlayer? cues;
   final Future<TimeOfDay?> Function(BuildContext context, TimeOfDay initial)
   pickTime;
 
@@ -158,6 +174,11 @@ class _ResearcherMenuState extends State<ResearcherMenu> {
     final granted = await app.reminders.requestPermission();
     await app.reminders.reschedule();
     return granted ? 'Bildirim izni verildi.' : 'Bildirim izni verilmedi.';
+  }
+
+  Future<String?> _open(Widget Function(BuildContext) page) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: page));
+    return null;
   }
 
   /// Telefon değişimi ya da yeniden kullanım için bu telefondaki kaydı siler.
@@ -328,6 +349,28 @@ class _ResearcherMenuState extends State<ResearcherMenu> {
                   'Bildirim izni iste',
                   _requestNotifications,
                 ),
+                if (widget.rt != null && widget.cues != null) ...[
+                  action(
+                    const Key('rt-validation'),
+                    Icons.timer,
+                    'Zamanlama denemesi (yavaş çekim)',
+                    () => _open(
+                      (_) => RtValidationScreen(
+                        rt: widget.rt!,
+                        cues: widget.cues!,
+                        settings: app.settings,
+                      ),
+                    ),
+                  ),
+                  action(
+                    const Key('rt-last-result'),
+                    Icons.table_chart,
+                    'Son zamanlama sonucu',
+                    () => _open(
+                      (_) => RtValidationResultScreen(settings: app.settings),
+                    ),
+                  ),
+                ],
                 action(
                   const Key('reset-enrollment'),
                   Icons.delete_forever,
