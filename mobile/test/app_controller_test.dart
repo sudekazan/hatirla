@@ -317,6 +317,61 @@ void main() {
     expect(await e.sessions.records(), hasLength(1));
   });
 
+  Future<String> done(AppEnv e, int index, LocalDate day) async {
+    final id = await e.sessions.startSession(
+      index: index,
+      localDate: day,
+      startedAt: DateTime.utc(day.year, day.month, day.day, 7),
+      tzOffsetMinutes: 180,
+      gapDays: null,
+      appVersion: '0.1.0+1',
+    );
+    await e.sessions.finishSession(
+      id,
+      endedAt: DateTime.utc(day.year, day.month, day.day, 7, 10),
+      completed: true,
+    );
+    return id;
+  }
+
+  test('offline participant expires after day 21', () async {
+    final e = await enrolled();
+    e.fake.online = false;
+    await done(e, 0, LocalDate(2027, 1, 5));
+    await done(e, 1, LocalDate(2027, 1, 6));
+    expect(await e.settings.getSession1Date(), isNull);
+    await on(DateTime(2027, 1, 26, 10), e.app.refresh);
+    expect(e.app.state, isA<StartSession>());
+    await on(DateTime(2027, 1, 27, 10), e.app.refresh);
+    expect(e.app.state, isA<Expired>());
+  });
+
+  test('open session is not finalized on refresh after midnight', () async {
+    final e = await enrolled();
+    e.fake.online = false;
+    await done(e, 0, LocalDate(2027, 1, 9));
+    final id = await e.sessions.startSession(
+      index: 1,
+      localDate: LocalDate(2027, 1, 10),
+      startedAt: DateTime(2027, 1, 10, 23, 50).toUtc(),
+      tzOffsetMinutes: 180,
+      gapDays: 1,
+      appVersion: '0.1.0+1',
+    );
+    e.app.sessionOpened(id);
+    expect(e.app.activeSessionId, id);
+    await on(DateTime(2027, 1, 11, 0, 5), e.app.refresh);
+    var rec = (await e.sessions.records()).firstWhere((r) => r.id == id);
+    expect(rec.finalized, isFalse);
+    expect((await e.sessions.syncSummary()).pending, 1);
+
+    e.app.sessionClosed(id);
+    expect(e.app.activeSessionId, isNull);
+    await on(DateTime(2027, 1, 11, 0, 6), e.app.refresh);
+    rec = (await e.sessions.records()).firstWhere((r) => r.id == id);
+    expect((rec.completed, rec.finalized), (false, true));
+  });
+
   test('status parsing from server', () {
     expect(parseStatus('completed'), ParticipantStatus.completed);
   });

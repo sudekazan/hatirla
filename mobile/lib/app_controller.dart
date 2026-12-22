@@ -40,6 +40,17 @@ class AppController extends ChangeNotifier {
   ProtocolState _state = const NeedsSetup();
   int _dotsDone = 0;
 
+  String? _activeSessionId;
+
+  /// Ekranda açık olan oturum: gece yarısını geçse de yarım sayılıp kapatılmaz.
+  String? get activeSessionId => _activeSessionId;
+
+  void sessionOpened(String id) => _activeSessionId = id;
+
+  void sessionClosed(String id) {
+    if (_activeSessionId == id) _activeSessionId = null;
+  }
+
   AppScreen get screen => _screen;
   ProtocolState get state => _state;
   int get dotsDone => _dotsDone;
@@ -123,6 +134,7 @@ class AppController extends ChangeNotifier {
       LocalDate.fromDateTime(now),
       await sessions.records(),
     )) {
+      if (id == _activeSessionId) continue;
       await sessions.finalizeStale(id, now: now);
     }
   }

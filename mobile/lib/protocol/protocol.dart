@@ -78,6 +78,15 @@ int dailyDoneCount(List<SessionRecord> local, Set<int> serverIndices) => {
   ...serverIndices,
 }.where((i) => i >= 1 && i <= lastDailySession).length;
 
+/// Oturum 1'in günü: sunucunun bildirdiği, yoksa telefondaki oturum 1 kaydı.
+/// Hiç internete bağlanmayan katılımcıda da 21 gün sınırı böyle uygulanır.
+LocalDate? effectiveSession1Date({
+  required LocalDate? server,
+  required List<SessionRecord> local,
+}) =>
+    server ??
+    local.where((s) => s.index == 1).map((s) => s.localDate).firstOrNull;
+
 ProtocolState computeProtocolState({
   required LocalDate today,
   required List<SessionRecord> local,
@@ -122,9 +131,7 @@ ProtocolState computeProtocolState({
       : previous.first.localDate.daysUntil(today);
   if (next == closingSession) return StartSession(closingSession, gap);
 
-  final day1 =
-      session1Date ??
-      local.where((s) => s.index == 1).map((s) => s.localDate).firstOrNull;
+  final day1 = effectiveSession1Date(server: session1Date, local: local);
   if (next >= 2 && day1 != null && day1.daysUntil(today) >= maxProtocolDays) {
     return const Expired();
   }

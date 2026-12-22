@@ -92,14 +92,31 @@ class LocalNotificationScheduler implements ReminderScheduler {
   @override
   Future<void> reschedule() async {
     await _plugin.cancelAll();
+    for (final r in await plan()) {
+      await _plugin.zonedSchedule(
+        id: r.id,
+        scheduledDate: tz.TZDateTime.from(r.at, tz.local),
+        notificationDetails: _details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        title: 'Hatırla',
+        body: 'Bugünkü görevler sizi bekliyor.',
+      );
+    }
+  }
+
+  /// Şu an kurulması gereken hatırlatmalar (eklentiye dokunmaz).
+  Future<List<Reminder>> plan() async {
     final dailyTime =
         await settings.getPendingDailyTime() ?? await settings.getDailyTime();
-    if (dailyTime == null) return;
+    if (dailyTime == null) return const [];
     final now = clock.now();
     final today = LocalDate.fromDateTime(now);
     final local = await sessions.records();
     final server = await settings.getServerIndices();
-    final session1Date = await settings.getSession1Date();
+    final session1Date = effectiveSession1Date(
+      server: await settings.getSession1Date(),
+      local: local,
+    );
     final state = computeProtocolState(
       today: today,
       local: local,
@@ -110,7 +127,7 @@ class LocalNotificationScheduler implements ReminderScheduler {
     final indices = {...local.map((s) => s.index), ...server};
     final closingPending =
         indices.contains(lastDailySession) && !indices.contains(closingSession);
-    final plan = planReminders(
+    return planReminders(
       now: now,
       dailyTime: dailyTime,
       doneToday: state is DoneToday,
@@ -121,15 +138,5 @@ class LocalNotificationScheduler implements ReminderScheduler {
         closingPending: closingPending,
       ),
     );
-    for (final r in plan) {
-      await _plugin.zonedSchedule(
-        id: r.id,
-        scheduledDate: tz.TZDateTime.from(r.at, tz.local),
-        notificationDetails: _details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        title: 'Hatırla',
-        body: 'Bugünkü görevler sizi bekliyor.',
-      );
-    }
   }
 }

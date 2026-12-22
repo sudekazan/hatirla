@@ -79,6 +79,8 @@ class _SessionScreenState extends State<SessionScreen>
     _closeTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     widget.keepScreenOn(false);
+    final id = _id;
+    if (id != null) app.sessionClosed(id);
     super.dispose();
   }
 
@@ -119,10 +121,15 @@ class _SessionScreenState extends State<SessionScreen>
       default:
         throw ArgumentError.value(start, 'start', 'Oturum başlatılamaz');
     }
+    app.sessionOpened(id);
+    if (!mounted) {
+      app.sessionClosed(id);
+      return;
+    }
+    _id = id;
     final p = await app.sessions.progress(id);
     if (!mounted) return;
     setState(() {
-      _id = id;
       _sleepAnswered = p.sleep != null;
       _steps = stepsFor(
         index,

@@ -202,6 +202,30 @@ void main() {
     );
   });
 
+  test('effectiveSession1Date prefers server value', () {
+    expect(
+      effectiveSession1Date(
+        server: d('2027-01-07'),
+        local: [r(0, '2027-01-05'), r(1, '2027-01-06')],
+      ),
+      d('2027-01-07'),
+    );
+  });
+
+  test('effectiveSession1Date falls back to local session 1', () {
+    expect(
+      effectiveSession1Date(
+        server: null,
+        local: [r(0, '2027-01-05'), r(1, '2027-01-06')],
+      ),
+      d('2027-01-06'),
+    );
+    expect(
+      effectiveSession1Date(server: null, local: [r(0, '2027-01-05')]),
+      isNull,
+    );
+  });
+
   test('parseStatus', () {
     expect(parseStatus('active'), ParticipantStatus.active);
     expect(() => parseStatus('nope'), throwsArgumentError);

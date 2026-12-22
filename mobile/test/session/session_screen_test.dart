@@ -243,6 +243,34 @@ void main() {
     });
   });
 
+  testWidgets('open session is marked active until the screen closes', (
+    t,
+  ) async {
+    phone(t);
+    final now = DateTime(2027, 1, 6, 9, 40);
+    await withClock(Clock.fixed(now), () async {
+      final e = await readyIn(t, now);
+      await t.pumpWidget(
+        HatirlaApp(
+          home: SessionScreen(
+            app: e.app,
+            start: e.app.state,
+            cues: RecordingCuePlayer(),
+            keepScreenOn: (_) async {},
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final rec = (await real(
+        t,
+        e.sessions.records,
+      )).firstWhere((r) => r.index == 1);
+      expect(e.app.activeSessionId, rec.id);
+      await t.pumpWidget(const SizedBox());
+      expect(e.app.activeSessionId, isNull);
+    });
+  });
+
   Future<(AppEnv, RecordingCuePlayer)> openSession(
     WidgetTester t,
     DateTime now,
