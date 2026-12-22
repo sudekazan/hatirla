@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../audio/cue_player.dart';
 import '../audio/cues.dart';
+import '../core/full_screen.dart';
 import '../data/models.dart';
 import '../data/session_store.dart';
 import '../rt/rt_clock.dart';
@@ -132,6 +133,7 @@ class TwoChoiceTaskView extends StatefulWidget {
     required this.onDone,
     this.interruptions,
     this.showTrialNumber = false,
+    this.fullScreen = setTaskFullScreen,
   });
 
   final List<TwoChoiceTrial> warmup;
@@ -152,6 +154,9 @@ class TwoChoiceTaskView extends StatefulWidget {
 
   /// Zamanlama denemesinde deneme numarası köşede büyük yazılır.
   final bool showTrialNumber;
+
+  /// Denemeler sürerken tam ekran (sistem çubukları gizli).
+  final Future<void> Function(bool on) fullScreen;
 
   @override
   State<TwoChoiceTaskView> createState() => _TwoChoiceTaskViewState();
@@ -175,6 +180,7 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
   Timer? _timeout;
   Timer? _highlightTimer;
   Future<void> _writes = Future.value();
+  bool _isFullScreen = false;
 
   @override
   void initState() {
@@ -187,7 +193,14 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
   void dispose() {
     widget.interruptions?.removeListener(_onInterrupted);
     _cancelTimers();
+    _setFullScreen(false);
     super.dispose();
+  }
+
+  void _setFullScreen(bool on) {
+    if (_isFullScreen == on) return;
+    _isFullScreen = on;
+    unawaited(widget.fullScreen(on));
   }
 
   void _cancelTimers() {
@@ -206,6 +219,7 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
     if (!mounted) return;
     _starting = false;
     _writes = Future.value();
+    _setFullScreen(true);
     setState(() {
       _stage = _Stage.running;
       _trial = 0;
@@ -317,6 +331,7 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
 
   Future<void> _finish() async {
     setState(() => _stage = _Stage.done);
+    _setFullScreen(false);
     await _writes;
     await _sink.endRun(interrupted: false);
     if (mounted) widget.onDone();
@@ -325,6 +340,7 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
   Future<void> _onInterrupted() async {
     if (_stage != _Stage.running) return;
     _cancelTimers();
+    _setFullScreen(false);
     setState(() {
       _stage = _Stage.done;
       _stimulus = false;

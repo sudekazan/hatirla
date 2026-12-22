@@ -5,6 +5,10 @@ import '../stimuli/stimuli.dart';
 /// Yanıt düğmelerinin en küçük yüksekliği (tasarım Bölüm 8.0: en az 96 dp).
 const double minResponseButtonHeight = 112;
 
+/// Düğmelerin altındaki boşluk: parmak, telefonun alt kenardaki "ana ekrana
+/// dön" kaydırma bölgesinden uzak durur.
+const double padBottomGap = 40;
+
 /// İki görevde de aynı olan iki yanıt düğmesi: altta, solda ve sağda, ok simgeli.
 ///
 /// Dokunuş `onPointerDown` anında bildirilir (tepki süresi için, `onTap` değil).
@@ -18,7 +22,7 @@ class ResponsePad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, padBottomGap),
     child: Row(
       children: [
         Expanded(child: _button(context, Side.left)),

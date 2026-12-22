@@ -38,12 +38,13 @@ Future<T> real<T>(WidgetTester t, Future<T> Function() f) async =>
     (await t.runAsync(f)) as T;
 
 class Harness {
-  Harness(this.task, this.sink, this.rt, this.cues);
+  Harness(this.task, this.sink, this.rt, this.cues, this.fullScreen);
 
   final ChoiceRtTask task;
   final MemoryTrialSink sink;
   final ManualRtClock rt;
   final RecordingCuePlayer cues;
+  final List<bool> fullScreen;
   int done = 0;
 }
 
@@ -55,8 +56,13 @@ Future<Harness> open(
   bool memory = true,
 }) async {
   final sink = MemoryTrialSink();
-  final task = ChoiceRtTask(smallSet, sinkFor: memory ? (_) => sink : null);
-  final h = Harness(task, sink, ManualRtClock(), RecordingCuePlayer());
+  final calls = <bool>[];
+  final task = ChoiceRtTask(
+    smallSet,
+    sinkFor: memory ? (_) => sink : null,
+    fullScreen: (on) async => calls.add(on),
+  );
+  final h = Harness(task, sink, ManualRtClock(), RecordingCuePlayer(), calls);
   final s = store ?? SessionStore(await real(t, openTestDb));
   await t.pumpWidget(
     HatirlaApp(
@@ -300,6 +306,44 @@ void main() {
     final pad = t.getRect(find.byKey(const Key('pad-left')));
     expect(circle.center.dx, closeTo(pad.center.dx, 1));
     expect(circle.bottom, lessThan(pad.top));
+  });
+
+  testWidgets('task is full screen only while trials run', (t) async {
+    phone(t);
+    final h = await open(t);
+    expect(h.fullScreen, isEmpty);
+    await start(t);
+    expect(h.fullScreen, [true]);
+    await show(t, h, 1000, 1000);
+    await press(t, h, Side.left, 1300);
+    h.task.onInterrupted();
+    await t.pump();
+    expect(h.fullScreen, [true, false]);
+    await start(t);
+    expect(h.fullScreen, [true, false, true]);
+    await t.pumpWidget(const SizedBox());
+    expect(h.fullScreen, [true, false, true, false]);
+  });
+
+  testWidgets('full screen ends when the task finishes', (t) async {
+    phone(t);
+    final h = await open(t);
+    await start(t);
+    await runAll(t, h);
+    await t.pump();
+    expect(h.done, 1);
+    expect(h.fullScreen, [true, false]);
+  });
+
+  testWidgets('buttons keep a gap above the bottom edge', (t) async {
+    phone(t);
+    final h = await open(t);
+    await start(t);
+    await show(t, h, 1000, 1000);
+    final screenBottom = t.view.physicalSize.height / t.view.devicePixelRatio;
+    final pad = t.getRect(find.byKey(const Key('pad-left')));
+    expect(screenBottom - pad.bottom, greaterThanOrEqualTo(padBottomGap));
+    expect(padBottomGap, greaterThanOrEqualTo(40));
   });
 
   testWidgets('stores trials in the session', (t) async {

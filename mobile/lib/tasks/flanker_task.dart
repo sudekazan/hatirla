@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../audio/cues.dart';
+import '../core/full_screen.dart';
 import '../session/session_flow.dart';
 import '../stimuli/stimuli.dart';
 import 'two_choice_task.dart';
@@ -63,12 +64,15 @@ Widget flankerStimulus(TwoChoiceTrial t) => LayoutBuilder(
 
 /// Oklu dikkat görevi: ortadaki ok hangi yönü gösteriyorsa o taraftaki düğme.
 class FlankerTask implements TaskStep {
-  FlankerTask(this.set, {this.sinkFor});
+  FlankerTask(this.set, {this.sinkFor, this.fullScreen = setTaskFullScreen});
 
   final FlankerSet set;
 
   /// Testler için; verilmezse denemeler oturum kaydına yazılır.
   final TrialSink Function(TaskStepContext ctx)? sinkFor;
+
+  /// Testler için; gerçekte sistem çubuklarını gizler.
+  final Future<void> Function(bool on) fullScreen;
 
   final _interruptions = ValueNotifier<int>(0);
 
@@ -93,6 +97,7 @@ class FlankerTask implements TaskStep {
     priorAttempts: ctx.priorAttempts,
     onDone: ctx.done,
     interruptions: _interruptions,
+    fullScreen: fullScreen,
   );
 
   @override
