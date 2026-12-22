@@ -14,6 +14,52 @@
   "app_version": "0.1.0+1",
   "task_runs": [
     {
+      "task": "flanker",
+      "set_id": "v1-s03-flanker",
+      "started_at": "2027-01-08T07:01:00.000Z",
+      "ended_at": "2027-01-08T07:01:50.000Z",
+      "interrupted": false,
+      "restarted": false,
+      "trials": [
+        {
+          "index": 0,
+          "phase": "warmup",
+          "stimulus": {
+            "target": "left",
+            "congruent": true,
+            "iti_ms": 800
+          },
+          "response": {
+            "side": "left"
+          },
+          "correct": true,
+          "onset_ms": 4210.5,
+          "response_ms": 4709.25,
+          "rt_ms": 498.75,
+          "raw_event_ms": 4712.5,
+          "timed_out": false
+        },
+        {
+          "index": 1,
+          "phase": "test",
+          "stimulus": {
+            "target": "right",
+            "congruent": false,
+            "iti_ms": 650
+          },
+          "response": {
+            "side": "right"
+          },
+          "correct": true,
+          "onset_ms": 6020.25,
+          "response_ms": 6631.75,
+          "rt_ms": 611.5,
+          "raw_event_ms": 6635.0,
+          "timed_out": false
+        }
+      ]
+    },
+    {
       "task": "choice_rt",
       "set_id": "v1-s03-choice_rt",
       "started_at": "2027-01-08T07:02:00.000Z",

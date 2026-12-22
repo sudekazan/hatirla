@@ -10,7 +10,8 @@ enum Cue {
   calibIntro('calib_intro'),
   calibDone('calib_done'),
   contactResearcher('contact_researcher'),
-  choiceIntro('choice_intro');
+  choiceIntro('choice_intro'),
+  flankerIntro('flanker_intro');
 
   const Cue(this.id);
 

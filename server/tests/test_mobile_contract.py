@@ -21,7 +21,9 @@ DAILY_FIXTURE = FIXTURE.with_name("session_upload_daily_v1.json")
 def test_daily_fixture_is_valid_session_upload():
     payload = SessionUpload.model_validate_json(DAILY_FIXTURE.read_text(encoding="utf-8"))
     assert payload.session_index == 3
-    runs = payload.task_runs
+    flanker, *runs = payload.task_runs
+    assert flanker.task == "flanker" and flanker.set_id == "v1-s03-flanker"
+    assert flanker.trials[1].stimulus == {"target": "right", "congruent": False, "iti_ms": 650}
     assert [r.task for r in runs] == ["choice_rt", "choice_rt"]
     assert [(r.interrupted, r.restarted) for r in runs] == [(True, False), (False, True)]
     assert all(r.set_id == "v1-s03-choice_rt" for r in runs)

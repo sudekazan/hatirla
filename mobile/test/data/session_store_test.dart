@@ -125,7 +125,7 @@ TrialRecord answered(
 );
 
 /// test/fixtures/session_upload_daily_v1.json ile aynı günlük oturumu kurar:
-/// seçimli tepki bir kez kesilmiş ve baştan yapılmış.
+/// oklu dikkat, sonra bir kez kesilip baştan yapılmış seçimli tepki.
 Future<Map<String, Object?>> buildDailyFixtureSession() async {
   final s = SessionStore(await openTestDb());
   final id = await s.startSession(
@@ -138,6 +138,37 @@ Future<Map<String, Object?>> buildDailyFixtureSession() async {
     idOverride: '8a2d6c1e-4f3b-4e7a-9c5d-1b2e3f4a5b6c',
   );
   await s.setAnswers(id, sleep: 3, fatigue: 1);
+  final flanker = await s.startTaskRun(
+    id,
+    task: 'flanker',
+    setId: 'v1-s03-flanker',
+    startedAt: DateTime.utc(2027, 1, 8, 7, 1),
+  );
+  await s.addTrial(
+    flanker,
+    answered(
+      0,
+      'warmup',
+      {'target': 'left', 'congruent': true, 'iti_ms': 800},
+      'left',
+      correct: true,
+      onset: 4210.5,
+      rt: 498.75,
+    ),
+  );
+  await s.addTrial(
+    flanker,
+    answered(
+      1,
+      'test',
+      {'target': 'right', 'congruent': false, 'iti_ms': 650},
+      'right',
+      correct: true,
+      onset: 6020.25,
+      rt: 611.5,
+    ),
+  );
+  await s.endTaskRun(flanker, endedAt: DateTime.utc(2027, 1, 8, 7, 1, 50));
   const set = 'v1-s03-choice_rt';
   final cut = await s.startTaskRun(
     id,

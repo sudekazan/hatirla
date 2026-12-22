@@ -11,3 +11,4 @@ calib_intro	Ekranın ortasında büyük bir daire belirince ekranın herhangi bi
 calib_done	Teşekkürler.
 contact_researcher	Lütfen araştırmacıyla iletişime geçin.
 choice_intro	Daire hangi taraftaysa, o taraftaki düğmeye hızlıca dokunun.
+flanker_intro	Ortadaki ok hangi yönü gösteriyorsa, o taraftaki düğmeye hızlıca dokunun.

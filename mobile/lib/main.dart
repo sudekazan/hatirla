@@ -21,16 +21,14 @@ import 'enroll/enroll_controller.dart';
 import 'enroll/enroll_screen.dart';
 import 'net/api_client.dart';
 import 'notifications/reminder_scheduler.dart';
-import 'protocol/protocol.dart';
 import 'session/home_screen.dart';
-import 'session/session_flow.dart';
 import 'session/session_screen.dart';
 import 'session/simple_screens.dart';
 import 'setup/setup_screen.dart';
 import 'researcher/researcher_menu.dart';
 import 'rt/rt_clock.dart';
 import 'stimuli/stimuli.dart';
-import 'tasks/choice_rt_task.dart';
+import 'tasks/daily_tasks.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -66,12 +64,6 @@ Future<void> main() async {
   final cues = AssetCuePlayer();
   final rt = RtClock();
   final stimuli = await StimulusLibrary.load(rootBundle);
-
-  List<TaskStep> tasksFor(int i) {
-    if (i < 1 || i > lastDailySession) return const [];
-    final set = stimuli.session(i);
-    return [ChoiceRtTask(set.choiceRt!)];
-  }
 
   final enroller = EnrollController(
     api: api,
@@ -112,7 +104,7 @@ Future<void> main() async {
                     start: app.state,
                     cues: cues,
                     rt: rt,
-                    tasksFor: tasksFor,
+                    tasksFor: (i) => dailyTasks(stimuli, i),
                   ),
                 ),
               ),
