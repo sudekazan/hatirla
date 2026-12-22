@@ -43,7 +43,8 @@ Sudenur'un kontrol etmesi gerekenler **(kontrol et)** ile işaretlidir.
    - Bu değerler her oturumda **aynıdır**, yalnızca sıraları karışır. Böylece oturumların ortalama beklemesi birebir eşit olur.
    - Isınma denemeleri aynı aralıklardan rastgele seçilir.
 6. **Uzamsal dizi yerleşimi:** 9 karenin merkezleri, 3:4 oranlı bir alanda normalleştirilmiş (x, y) olarak sabitlenir:
-   `(0.15,0.10) (0.55,0.06) (0.85,0.22) (0.35,0.30) (0.70,0.45) (0.12,0.52) (0.45,0.62) (0.85,0.75) (0.25,0.88)`.
+   `(0.15,0.10) (0.55,0.09) (0.85,0.22) (0.35,0.30) (0.70,0.45) (0.12,0.52) (0.45,0.62) (0.85,0.75) (0.25,0.88)`.
+   - (Uygulamada ikinci karenin y değeri 0,06'dan 0,09'a alındı: 0,06'da 72 dp'lik kare alanın dışına taşıyordu.)
    - **Komşu:** 360×480 dp alanda merkezleri arasındaki uzaklık 140 dp'den az olan iki kare. Kural: dizide ardışık iki kare komşu olmaz.
    - **Yol uzunluğu:** ardışık kareler arasındaki uzaklıkların toplamıdır. Oturumların toplam yol uzunluğu en büyük/en küçük oranı en fazla 1,05 olacak şekilde seçilir.
 7. **Nesne–konum hücreleri:** 8 nesne 4×4 ızgarada, her satırda ve her sütunda tam 2 nesne olacak şekilde sabitlenir. Hücreler soldan sağa, yukarıdan aşağı 0–15 numaralıdır.
@@ -153,7 +154,7 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
   - `localDbVersion` artık `localDbVersionFor(localMigrations)`.
   - `openLocalDb({String? path, DatabaseFactory? factory, List<List<String>> migrations = localMigrations})`
 
-- [ ] **Adım 1: Testleri yaz.** Testler `sqflite_common_ffi` ile geçici bir dosyada çalışır; dosya bellekte değil diskte olmalı ki iki açılış arasında kalsın.
+- [x] **Adım 1: Testleri yaz.** Testler `sqflite_common_ffi` ile geçici bir dosyada çalışır; dosya bellekte değil diskte olmalı ki iki açılış arasında kalsın.
   - `upgrade keeps existing rows`:
     - v1 veritabanı açılır, bir oturum ve bir deneme yazılır, kapatılır.
     - Aynı dosya `migrations: [['ALTER TABLE sessions ADD COLUMN extra TEXT']]` ile açılır.
@@ -161,13 +162,13 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
   - `fresh install equals upgraded schema`: Aynı göç listesiyle sıfırdan kurulan veritabanının `sqlite_master` SQL'leri, güncellenenle aynı olmalı.
   - `skipped versions are applied in order`: 1 → 3 güncellemesinde iki göç sırayla çalışmalı (ikinci göç birincinin eklediği sütunu kullanır).
   - `older app keeps newer database`: v2 dosyası `migrations: []` ile açılınca hata vermemeli ve satırlar silinmemeli.
-- [ ] **Adım 2: Çalıştır, düştüğünü gör.** `cd mobile && flutter test test/data/local_db_test.dart`. Beklenen: `migrations` parametresi olmadığı için derleme hatası.
-- [ ] **Adım 3: Uygula.**
+- [x] **Adım 2: Çalıştır, düştüğünü gör.** `cd mobile && flutter test test/data/local_db_test.dart`. Beklenen: `migrations` parametresi olmadığı için derleme hatası.
+- [x] **Adım 3: Uygula.**
   - `onCreate`: v1 şeması, ardından bütün göçler.
   - `onUpgrade(old, new)`: `old-1 .. new-2` aralığındaki göçler, tek işlem (transaction) içinde.
   - `onDowngrade`: boş işlev. Sqflite'ın varsayılanı açmayı reddeder; `onDatabaseDowngradeDelete` kullanılmaz.
-- [ ] **Adım 4: Çalıştır, geçtiğini gör.** Önce aynı test dosyası, sonra `flutter analyze && flutter test`. Beklenen: hepsi geçer.
-- [ ] **Adım 5: Commit.** `Mobil: yerel veritabani goc yolu`
+- [x] **Adım 4: Çalıştır, geçtiğini gör.** Önce aynı test dosyası, sonra `flutter analyze && flutter test`. Beklenen: hepsi geçer.
+- [x] **Adım 5: Commit.** `Mobil: yerel veritabani goc yolu`
 
 ### Görev 2: Gece yarısı ve internetsiz 21 gün
 
@@ -180,7 +181,7 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
   - `LocalDate? effectiveSession1Date({required LocalDate? server, required List<SessionRecord> local})` — `server ?? local`'daki `index == 1` kaydının `localDate`'i.
   - `AppController.sessionOpened(String id)` ve `AppController.sessionClosed(String id)`; `AppController.activeSessionId` (`String?`).
 
-- [ ] **Adım 1: Testleri yaz.**
+- [x] **Adım 1: Testleri yaz.**
   - `effectiveSession1Date prefers server value` ve `falls back to local session 1`.
   - `offline participant expires after day 21`:
     - Sunucu tarihi yok, telefonda oturum 0 ve oturum 1 kaydı var (oturum 1: 2027-01-06).
@@ -191,13 +192,13 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
     - Saat 2027-01-11 00:05'e alınıp `refresh()` çağrılır.
     - Oturumun `finalized=0` ve `upload_state='none'` kalması beklenir.
     - `sessionClosed(id)` ve yeni bir `refresh()` sonrasında oturum yarım olarak kapanmalı.
-- [ ] **Adım 2: Çalıştır, düştüğünü gör.** Beklenen: tanımsız adlar nedeniyle derleme hatası.
-- [ ] **Adım 3: Uygula.**
+- [x] **Adım 2: Çalıştır, düştüğünü gör.** Beklenen: tanımsız adlar nedeniyle derleme hatası.
+- [x] **Adım 3: Uygula.**
   - `computeProtocolState`'e giden `session1Date` ve `reminderLastDay`'e giden `session1Date` artık `effectiveSession1Date(...)`.
   - `_finalizeStale`, `activeSessionId` ile aynı kimliği atlar.
   - `SessionScreen`, oturum kimliğini öğrenince `sessionOpened`, `dispose`'ta `sessionClosed` çağırır.
-- [ ] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`.
-- [ ] **Adım 5: Commit.** `Mobil: gece yarisi acik oturum ve internetsiz 21 gun siniri`
+- [x] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`.
+- [x] **Adım 5: Commit.** `Mobil: gece yarisi acik oturum ve internetsiz 21 gun siniri`
 
 ### Görev 3: Ekranın açık kalması, gönderim zaman aşımı, README notu
 
@@ -212,17 +213,17 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
   - `SetupScreen({..., Future<void> Function(bool on) keepScreenOn = keepScreenOnWithWakelock})`.
   - `ApiClient({..., Duration timeout = const Duration(seconds: 20), Duration uploadTimeout = const Duration(seconds: 60)})`.
 
-- [ ] **Adım 1: Testleri yaz.**
+- [x] **Adım 1: Testleri yaz.**
   - `setup keeps screen on while open`: `keepScreenOn` çağrıları kaydedilir. Açılışta `[true]`, sayfa kapanınca `[true, false]` olmalı.
   - `upload waits up to 60 seconds`: `fake_async` ile `MockClient` 30 sn sonra cevap verir. `uploadSession` başarılı olmalı.
   - `upload times out after 60 seconds`: Cevap 61 sn'de gelir. `ApiException(null, 'network')` atılmalı.
   - `me still times out after 20 seconds`: 21 sn'de cevap veren `/me` `network` hatası vermeli.
-- [ ] **Adım 2: Çalıştır, düştüğünü gör.**
-- [ ] **Adım 3: Uygula.**
+- [x] **Adım 2: Çalıştır, düştüğünü gör.**
+- [x] **Adım 3: Uygula.**
   - `_send` isteğe göre zaman aşımı alır; `uploadSession` `uploadTimeout`'u verir.
   - `mobile/README.md`'deki telefon değiştirme bölümüne bir satır eklenir: "Telefonun değiştirildiği gün, eski telefonda o günün oturumu yapılmışsa yeni telefonda bir oturum daha açılabilir."
-- [ ] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`.
-- [ ] **Adım 5: Commit.** `Mobil: kurulumda ekran acik, gonderim zaman asimi 60 sn`
+- [x] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`.
+- [x] **Adım 5: Commit.** `Mobil: kurulumda ekran acik, gonderim zaman asimi 60 sn`
 
 ### Görev 4: Uyaran üreticisi
 
@@ -276,7 +277,7 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
   - **Oturum 1:** `delayed_recall_order` `null`'dır.
   - **Oturum 15:** Yalnızca `object_location` vardır. `study_order` ve `immediate_recall_order` `null`'dır.
 
-- [ ] **Adım 1: Testleri yaz** (`server/tests/test_generate_stimuli.py`). Her test `generate()` çıktısı üzerinde çalışır.
+- [x] **Adım 1: Testleri yaz** (`server/tests/test_generate_stimuli.py`). Her test `generate()` çıktısı üzerinde çalışır.
   - `test_deterministic`: iki çağrı eşit.
   - `test_files_match_generator`: `mobile/assets/stimuli/v1/` altındaki 16 dosya `generate()` ile birebir aynı.
   - `test_choice_rt_rules`, oturum 1–14 için:
@@ -303,14 +304,14 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
   - `test_sessions_differ`: Oturum 1–14'te seçimli tepki taraf dizileri, oklu dikkat dizileri ve uzamsal diziler birbirinden farklı.
   - `test_session0_and_15_shapes`: karar 4'teki uzunluklar; oturum 15'te yalnızca `object_location`.
   - `test_set_ids`: her `set_id` `v1-sNN-<görev>` biçiminde ve 64 karakterden kısa.
-- [ ] **Adım 2: Çalıştır, düştüğünü gör.** `cd server && .venv/bin/python -m pytest -q tests/test_generate_stimuli.py`. Beklenen: `ModuleNotFoundError: tools.generate_stimuli`.
-- [ ] **Adım 3: Uygula.**
+- [x] **Adım 2: Çalıştır, düştüğünü gör.** `cd server && .venv/bin/python -m pytest -q tests/test_generate_stimuli.py`. Beklenen: `ModuleNotFoundError: tools.generate_stimuli`.
+- [x] **Adım 3: Uygula.**
   - Tek bir `random.Random(seed)` sırayla kullanılır. Kurala uymayan aday reddedilip yeniden çekilir.
   - Uzamsal dizide yol uzunluğu kuralı için: her oturumda çok sayıda aday küme üretilir, oturumların ortak hedefine (ilk adayların ortancası) en yakın olan seçilir.
   - JSON `indent=2`, `ensure_ascii=False`, `sort_keys` yok, sonda yeni satır.
   - Sonra `python -m tools.generate_stimuli` ile dosyalar yazılır ve `pubspec.yaml`'a `- assets/stimuli/v1/` eklenir.
-- [ ] **Adım 4: Çalıştır, geçtiğini gör.** `pytest -q` (bütün sunucu testleri) ve `python -m tools.generate_stimuli --check` (0 ile çıkar).
-- [ ] **Adım 5: Commit.** `Sunucu araclari: uyaran ureticisi ve v1 setleri`
+- [x] **Adım 4: Çalıştır, geçtiğini gör.** `pytest -q` (bütün sunucu testleri) ve `python -m tools.generate_stimuli --check` (0 ile çıkar).
+- [x] **Adım 5: Commit.** `Sunucu araclari: uyaran ureticisi ve v1 setleri`
 
 ### Görev 5: Uyaran yükleyici ve görev kesintisi altyapısı
 
@@ -346,7 +347,7 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
   - `SessionScreen({..., required RtClock rt, List<TaskStep> Function(int index) tasksFor = _noTasks})`. Mevcut `dailyTasks`/`closingTasks` yerine geçer. `stepsFor`, oturum 15 için `closingTasks` olarak `tasksFor(15)`'i kullanır.
   - `test/support/fake_rt.dart`'a eklenen: `class ManualRtClock extends RtClock { double t = 0; @override double nowMs() => t; }`. Mevcut `FakeRtClock` (sahte `clock` ile ilerleyen) kalır.
 
-- [ ] **Adım 1: Testleri yaz.**
+- [x] **Adım 1: Testleri yaz.**
   - `library loads all sixteen sessions` (gerçek asset dosyalarıyla, `rootBundle`):
     - Oturum 3: seçimli tepki 2+24, oklu dikkat 2+32.
     - `setId == 'v1-s03-choice_rt'`.
@@ -359,12 +360,12 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
   - `session screen passes attempts and index to tasks`:
     - Sahte bir `TaskStep` kendine gelen `TaskStepContext`'i saklar.
     - Önceden bir kesilmiş kaydı olan oturuma dönülünce `priorAttempts == 1` ve doğru `sessionIndex` görülmeli.
-- [ ] **Adım 2: Çalıştır, düştüğünü gör.**
-- [ ] **Adım 3: Uygula.**
+- [x] **Adım 2: Çalıştır, düştüğünü gör.**
+- [x] **Adım 3: Uygula.**
   - `SessionScreen._begin`, `ResumeSession`'da `progress`'ten önce `closeOpenRuns` çağırır.
   - `main.dart` kütüphaneyi açılışta yükler ve `SessionScreen`'e `rt` ile `tasksFor` verir. Bu görevde `tasksFor` boş liste döner; görevler Görev 6 ve 8'de eklenir.
-- [ ] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`.
-- [ ] **Adım 5: Commit.** `Mobil: uyaran yukleyici ve gorev kesintisi altyapisi`
+- [x] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`.
+- [x] **Adım 5: Commit.** `Mobil: uyaran yukleyici ve gorev kesintisi altyapisi`
 
 ### Görev 6: Seçimli tepki görevi ve ortak görev motoru
 
@@ -408,7 +409,7 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
   - `raw_event_ms = e.timeStamp.inMicroseconds / 1000`
   - Aşama: ısınmada `warmup`, testte `test`.
 
-- [ ] **Adım 1: Testleri yaz** (`choice_rt_task_test.dart`). `ManualRtClock` ve küçük bir setle (2 ısınma + 3 deneme); zamanlayıcılar `tester.pump` ile ilerletilir.
+- [x] **Adım 1: Testleri yaz** (`choice_rt_task_test.dart`). `ManualRtClock` ve küçük bir setle (2 ısınma + 3 deneme); zamanlayıcılar `tester.pump` ile ilerletilir.
   - `records warmup then test trials`:
     - 5 deneme yazılmalı, indeksler 0–4, aşamalar `warmup, warmup, test, test, test`.
     - Uyaran ve yanıt JSON'u doğru; `correct` doğru.
@@ -427,15 +428,15 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
     - Oturum 3; bir kesilmiş ve bir `restarted` `choice_rt` kaydı içerir.
     - `uploadPayload` çıktısı `session_upload_daily_v1.json` ile aynı olmalı.
     - Sunucuda `test_mobile_contract.py`'ye `test_daily_fixture_is_valid_session_upload` eklenir.
-- [ ] **Adım 2: Çalıştır, düştüğünü gör.**
-- [ ] **Adım 3: Uygula.**
+- [x] **Adım 2: Çalıştır, düştüğünü gör.**
+- [x] **Adım 3: Uygula.**
   - Uyaran `setState` ile görünür olur. Başlangıç zamanı, o çizimden sonraki `addPostFrameCallback` içinde alınır.
   - Zaman aşımı sayacı başlangıç zamanı alındığında başlar.
   - Yanıt düğmeleri `Listener(onPointerDown:)` ile dinlenir (`onTap` değil).
   - `TaskStep.onInterrupted` görünümün dinlediği `ValueNotifier<int>`'i artırır.
   - Yer tutucu ses: `cd server && .venv/bin/python -m tools.generate_audio --placeholder --only choice_intro`.
-- [ ] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`, `cd server && .venv/bin/python -m pytest -q`.
-- [ ] **Adım 5: Commit.** `Mobil: secimli tepki gorevi ve ortak gorev motoru`
+- [x] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`, `cd server && .venv/bin/python -m pytest -q`.
+- [x] **Adım 5: Commit.** `Mobil: secimli tepki gorevi ve ortak gorev motoru`
 
 ### Görev 7: Zamanlama denemesi ekranı ve hesaplama aracı
 
@@ -459,7 +460,7 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
     - Fark tanımı: `app_rt_ms - (touch_frame - onset_frame) * 1000 / fps`
     - Komut: `python -m tools.rt_validation <csv> --fps 240`. CSV sütunları: `trial,app_rt_ms,onset_frame,touch_frame`. Boş satırlar ve zaman aşımı satırları (`app_rt_ms` boş) atlanır.
 
-- [ ] **Adım 1: Testleri yaz.**
+- [x] **Adım 1: Testleri yaz.**
   - `validation run records 32 trials in memory and shows table`: Oturum veritabanına hiçbir şey yazılmamalı.
   - `trial number is visible during the run`
   - `last result is kept`: Ekran kapanıp menüden "Son zamanlama sonucu" açılınca aynı tablo görünmeli.
@@ -468,10 +469,10 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
     - Üç satır: uygulama 400, video 96 kare → fark 0. Uygulama 410, 96 kare → +10. Uygulama 390, 96 kare → −10.
     - `mean_diff_ms == 0`, `sd_diff_ms == 10` (örneklem SS).
   - Python: `test_report_skips_timeouts`.
-- [ ] **Adım 2: Çalıştır, düştüğünü gör.**
-- [ ] **Adım 3: Uygula.**
-- [ ] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`, `pytest -q`.
-- [ ] **Adım 5: Commit.** `Mobil: zamanlama denemesi ekrani; arac: yavas cekim hesabi`
+- [x] **Adım 2: Çalıştır, düştüğünü gör.**
+- [x] **Adım 3: Uygula.**
+- [x] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`, `pytest -q`.
+- [x] **Adım 5: Commit.** `Mobil: zamanlama denemesi ekrani; arac: yavas cekim hesabi`
 
 ### Görev 8: Oklu dikkat görevi
 
@@ -491,7 +492,7 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
   - `tasksFor(i)` (oturum 1–14) → `[FlankerTask(...), ChoiceRtTask(...)]`.
   - Deneme kaydı Görev 6'daki gibidir; `stimulus = trial.toJson()`, `correct = (side == trial.target)`.
 
-- [ ] **Adım 1: Testleri yaz.**
+- [x] **Adım 1: Testleri yaz.**
   - `shows fixation then arrows`: 500 ms boyunca yalnızca "+" görünmeli, sonra 5 ok.
   - `arrows match target and congruency`: Uyumsuz denemede ortadaki ok `target` yönünde, diğer dördü ters yönde olmalı (ok simgelerinin yönüne bakılır).
   - `tap during fixation is ignored` ve `tap during blank interval is ignored`.
@@ -500,10 +501,10 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
   - `fits 360x640 at text scale 1.3`.
   - `session runs flanker before choice rt`: Oturum ekranında görev sırası.
   - `daily payload matches fixture`: Örnek dosyaya bir `flanker` kaydı eklenir. Sunucu sözleşme testi bunu da doğrular.
-- [ ] **Adım 2: Çalıştır, düştüğünü gör.**
-- [ ] **Adım 3: Uygula.** Yer tutucu ses: `python -m tools.generate_audio --placeholder --only flanker_intro`.
-- [ ] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`, `pytest -q`.
-- [ ] **Adım 5: Commit.** `Mobil: oklu dikkat gorevi`
+- [x] **Adım 2: Çalıştır, düştüğünü gör.**
+- [x] **Adım 3: Uygula.** Yer tutucu ses: `python -m tools.generate_audio --placeholder --only flanker_intro`.
+- [x] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`, `pytest -q`.
+- [x] **Adım 5: Commit.** `Mobil: oklu dikkat gorevi`
 
 ### Görev 9: Gerçek telefonlarda deneme ve yavaş çekim doğrulaması (Sudenur ile)
 
