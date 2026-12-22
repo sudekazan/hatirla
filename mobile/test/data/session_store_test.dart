@@ -103,6 +103,128 @@ Future<Map<String, Object?>> buildFixtureSession() async {
   return s.uploadPayload(id);
 }
 
+/// Bir yanıt denemesi (görev motorunun yazdığı biçimde).
+TrialRecord answered(
+  int i,
+  String phase,
+  Map<String, Object?> stimulus,
+  String side, {
+  required bool correct,
+  required double onset,
+  required double rt,
+}) => TrialRecord(
+  index: i,
+  phase: phase,
+  stimulus: stimulus,
+  response: {'side': side},
+  correct: correct,
+  onsetMs: onset,
+  responseMs: onset + rt,
+  rtMs: rt,
+  rawEventMs: onset + rt + 3.25,
+);
+
+/// test/fixtures/session_upload_daily_v1.json ile aynı günlük oturumu kurar:
+/// seçimli tepki bir kez kesilmiş ve baştan yapılmış.
+Future<Map<String, Object?>> buildDailyFixtureSession() async {
+  final s = SessionStore(await openTestDb());
+  final id = await s.startSession(
+    index: 3,
+    localDate: LocalDate(2027, 1, 8),
+    startedAt: DateTime.utc(2027, 1, 8, 7),
+    tzOffsetMinutes: 180,
+    gapDays: 1,
+    appVersion: '0.1.0+1',
+    idOverride: '8a2d6c1e-4f3b-4e7a-9c5d-1b2e3f4a5b6c',
+  );
+  await s.setAnswers(id, sleep: 3, fatigue: 1);
+  const set = 'v1-s03-choice_rt';
+  final cut = await s.startTaskRun(
+    id,
+    task: 'choice_rt',
+    setId: set,
+    startedAt: DateTime.utc(2027, 1, 8, 7, 2),
+  );
+  await s.addTrial(
+    cut,
+    answered(
+      0,
+      'warmup',
+      {'side': 'left', 'wait_ms': 1300},
+      'left',
+      correct: true,
+      onset: 12040.5,
+      rt: 402.25,
+    ),
+  );
+  await s.endTaskRun(
+    cut,
+    endedAt: DateTime.utc(2027, 1, 8, 7, 2, 20),
+    interrupted: true,
+  );
+  final again = await s.startTaskRun(
+    id,
+    task: 'choice_rt',
+    setId: set,
+    startedAt: DateTime.utc(2027, 1, 8, 7, 3),
+    restarted: true,
+  );
+  await s.addTrial(
+    again,
+    answered(
+      0,
+      'warmup',
+      {'side': 'left', 'wait_ms': 1300},
+      'left',
+      correct: true,
+      onset: 52010.75,
+      rt: 388.5,
+    ),
+  );
+  await s.addTrial(
+    again,
+    answered(
+      1,
+      'test',
+      {'side': 'right', 'wait_ms': 1040},
+      'left',
+      correct: false,
+      onset: 54120.0,
+      rt: 351.0,
+    ),
+  );
+  await s.addTrial(
+    again,
+    const TrialRecord(
+      index: 2,
+      phase: 'test',
+      stimulus: {'side': 'left', 'wait_ms': 870},
+      correct: false,
+      onsetMs: 55400.25,
+      timedOut: true,
+    ),
+  );
+  await s.endTaskRun(again, endedAt: DateTime.utc(2027, 1, 8, 7, 5));
+  await s.setAnswers(id, alone: true);
+  await s.finishSession(
+    id,
+    endedAt: DateTime.utc(2027, 1, 8, 7, 6),
+    completed: true,
+  );
+  return s.uploadPayload(id);
+}
+
+/// `HATIRLA_WRITE_FIXTURES=1 flutter test ...` örnek dosyayı yeniden yazar.
+void checkFixture(Map<String, Object?> payload, String path) {
+  final f = File(path);
+  if (Platform.environment['HATIRLA_WRITE_FIXTURES'] == '1') {
+    f.writeAsStringSync(
+      '${const JsonEncoder.withIndent('  ').convert(payload)}\n',
+    );
+  }
+  expect(payload, equals(jsonDecode(f.readAsStringSync())));
+}
+
 void main() {
   test('trial survives without finishing the session', () async {
     final (s, id) = await newSession();
@@ -126,6 +248,13 @@ void main() {
       File('test/fixtures/session_upload_v1.json').readAsStringSync(),
     );
     expect(p, equals(expected));
+  });
+
+  test('daily payload matches fixture', () async {
+    checkFixture(
+      await buildDailyFixtureSession(),
+      'test/fixtures/session_upload_daily_v1.json',
+    );
   });
 
   test('payload omits daily_time and calibration when unset', () async {

@@ -41,4 +41,5 @@ def test_placeholder_is_valid_wav(tmp_path):
 def test_repo_texts_parse():
     texts = read_texts(REPO / "mobile/assets/audio/metinler.tr.txt")
     assert "home_start" in texts
-    assert len(texts) == 10
+    wavs = {p.stem for p in (REPO / "mobile/assets/audio").glob("*.wav")}
+    assert wavs == set(texts)

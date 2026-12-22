@@ -9,7 +9,8 @@ enum Cue {
   allDone('all_done'),
   calibIntro('calib_intro'),
   calibDone('calib_done'),
-  contactResearcher('contact_researcher');
+  contactResearcher('contact_researcher'),
+  choiceIntro('choice_intro');
 
   const Cue(this.id);
 
