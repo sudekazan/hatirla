@@ -4,6 +4,7 @@ import 'package:hatirla/core/local_date.dart';
 import 'package:hatirla/data/session_store.dart';
 import 'package:hatirla/data/settings_store.dart';
 import 'package:hatirla/notifications/reminder_scheduler.dart';
+import 'package:hatirla/notifications/reminders.dart';
 
 import '../support/test_db.dart';
 
@@ -45,5 +46,35 @@ void main() {
       isTrue,
       reason: 'son hatırlatma $last',
     );
+  });
+
+  test('revoked device gets no reminders', () async {
+    final db = await openTestDb();
+    final sessions = SessionStore(db);
+    final settings = SettingsStore(db);
+    await settings.setDailyTime('09:30');
+    final id = await sessions.startSession(
+      index: 0,
+      localDate: LocalDate(2027, 1, 5),
+      startedAt: DateTime.utc(2027, 1, 5, 7),
+      tzOffsetMinutes: 180,
+      gapDays: null,
+      appVersion: '0.1.0+1',
+    );
+    await sessions.finishSession(
+      id,
+      endedAt: DateTime.utc(2027, 1, 5, 7, 10),
+      completed: true,
+    );
+    final scheduler = LocalNotificationScheduler(
+      sessions: sessions,
+      settings: settings,
+    );
+    Future<List<Reminder>> planNow() =>
+        withClock(Clock.fixed(DateTime(2027, 1, 6, 10)), scheduler.plan);
+
+    expect(await planNow(), isNotEmpty);
+    await settings.setDeviceRevoked(true);
+    expect(await planNow(), isEmpty);
   });
 }

@@ -106,6 +106,8 @@ class LocalNotificationScheduler implements ReminderScheduler {
 
   /// Şu an kurulması gereken hatırlatmalar (eklentiye dokunmaz).
   Future<List<Reminder>> plan() async {
+    // İptal edilmiş telefon (katılımcı yeni telefona geçti) hatırlatma almaz.
+    if (await settings.getDeviceRevoked()) return const [];
     final dailyTime =
         await settings.getPendingDailyTime() ?? await settings.getDailyTime();
     if (dailyTime == null) return const [];
