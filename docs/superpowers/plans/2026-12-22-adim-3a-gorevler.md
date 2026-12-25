@@ -510,26 +510,26 @@ docs/validation/rt-slow-motion.md   yavaş çekim sonuçları (Görev 9)
 
 Bu görev Sudenur'un Mac'inde ve iki telefonunda (iPhone, Samsung) yapılır. Claude adımları tek tek anlatır, çıktıları birlikte okuruz. Sunucuda elle dosya değiştirilmez. Kodlar ve PIN sohbete yazılmaz.
 
-- [ ] **Adım 1:** Mac'te dal güncellenir, testler çalışır: `git fetch origin adim-3a-gorevler:adim-3a-gorevler && git switch adim-3a-gorevler`, `cd mobile && flutter test`. Beklenen: hepsi geçer. Xcode'un değiştirdiği iOS dosyaları commit edilmez.
-- [ ] **Adım 2:** Yeni sesler üretilir ve dinlenir: `cd server && PATH="$HOME/piper/venv/bin:$PATH" python3 -m tools.generate_audio --piper-model ~/piper/tr_TR-dfki-medium.onnx --only choice_intro flanker_intro`. Uygunsa commit edilip gönderilir.
-- [ ] **Adım 3:** Uygulama iki telefona `flutter run --release` ile yüklenir. Android'de Mac'in JDK'sı Android Studio'nunkidir (Adım 2'deki not).
-- [ ] **Adım 4:** Test katılımcısıyla Samsung'da bir günlük oturum yapılır. Beklenenler:
+- [x] **Adım 1:** Mac'te dal güncellenir, testler çalışır: `git fetch origin adim-3a-gorevler:adim-3a-gorevler && git switch adim-3a-gorevler`, `cd mobile && flutter test`. Beklenen: hepsi geçer. Xcode'un değiştirdiği iOS dosyaları commit edilmez.
+- [x] **Adım 2:** Yeni sesler üretilir ve dinlenir: `cd server && PATH="$HOME/piper/venv/bin:$PATH" python3 -m tools.generate_audio --piper-model ~/piper/tr_TR-dfki-medium.onnx --only choice_intro flanker_intro`. Uygunsa commit edilip gönderilir.
+- [x] **Adım 3:** Uygulama iki telefona `flutter run --release` ile yüklenir. Android'de Mac'in JDK'sı Android Studio'nunkidir (Adım 2'deki not).
+- [x] **Adım 4:** Test katılımcısıyla Samsung'da bir günlük oturum yapılır. Beklenenler:
   - Oklu dikkat ve seçimli tepki görevleri sesli giriş ekranıyla gelir.
   - Oturum gönderilir; araştırmacı menüsünde "Bekleyen 0" görünür.
   - Sunucuda o oturumun deneme sayısı 60'tır (34 + 26), kesinti olduysa daha fazla.
   - Sunucu denetimi Adım 2'de kullanılan salt okunur sorguyla yapılır.
-- [ ] **Adım 5:** Kesinti denemesi: Oklu dikkat sırasında ana ekrana gidilir ve geri dönülür. Görev giriş ekranına dönmeli ve baştan başlamalı. Sunucuda o görev için iki kayıt görünmeli; biri `interrupted`, diğeri `restarted`.
-- [ ] **Adım 6:** Yavaş çekim kaydı. Her telefonda araştırmacı menüsünden "Zamanlama denemesi" açılır. Diğer telefon 240 fps yavaş çekimle ekranı ve parmağı yandan çeker (iPhone: Ayarlar → Kamera → Ağır Çekim Kaydet → 1080p 240 fps). 32 deneme tamamlanır, sonuç tablosunun fotoğrafı çekilir.
-- [ ] **Adım 7:** Kareler okunur.
+- [x] **Adım 5:** Kesinti denemesi: Oklu dikkat sırasında ana ekrana gidilir ve geri dönülür. Görev giriş ekranına dönmeli ve baştan başlamalı. Sunucuda o görev için iki kayıt görünmeli; biri `interrupted`, diğeri `restarted`.
+- [x] **Adım 6:** Yavaş çekim kaydı. Her telefonda araştırmacı menüsünden "Zamanlama denemesi" açılır. Diğer telefon 240 fps yavaş çekimle ekranı ve parmağı yandan çeker (iPhone: Ayarlar → Kamera → Ağır Çekim Kaydet → 1080p 240 fps). 32 deneme tamamlanır, sonuç tablosunun fotoğrafı çekilir.
+- [x] **Adım 7:** Kareler okunur.
   - Mac'te videoya kare numarası yazdırılır: `ffmpeg -i video.mov -vf "drawtext=text='%{n}':x=20:y=20:fontsize=64:fontcolor=white:box=1" -r 240 numarali.mp4` (Homebrew ile `brew install ffmpeg`).
   - QuickTime'da kare kare ilerlenir. Her deneme için iki kare not edilir: "daire ilk göründü" ve "parmak ekrana ilk değdi".
   - `trial,app_rt_ms,onset_frame,touch_frame` sütunlarıyla bir CSV'ye yazılır. Her cihaz için ayrı CSV; en az 30 deneme.
-- [ ] **Adım 8:** Hesaplanır: `cd server && .venv/bin/python -m tools.rt_validation iphone.csv --fps 240` ve aynısı Samsung için. Videolar ve CSV'ler repoya girmez.
-- [ ] **Adım 9:** Sonuç `docs/validation/rt-slow-motion.md`'ye yazılır:
+- [x] **Adım 8:** Hesaplanır: `cd server && .venv/bin/python -m tools.rt_validation iphone.csv --fps 240` ve aynısı Samsung için. Videolar ve CSV'ler repoya girmez.
+- [x] **Adım 9:** Sonuç `docs/validation/rt-slow-motion.md`'ye yazılır:
   - tarih, cihaz modelleri, işletim sistemi sürümleri, ekran yenileme hızı, fps
   - her cihaz için n, ortalama sapma, sapmanın standart sapması, en küçük/en büyük değer
   - kısa yorum (karar 11'deki eşiğe göre)
-- [ ] **Adım 10:** Karar 11'deki eşik aşıldıysa Sudenur'la konuşulur ve sonuç yazılır. Aşılmadıysa yöntem değişmez.
+- [x] **Adım 10:** Karar 11'deki eşik aşıldıysa Sudenur'la konuşulur ve sonuç yazılır. Aşılmadıysa yöntem değişmez.
 
 ---
 
