@@ -74,6 +74,10 @@ class _SetupScreenState extends State<SetupScreen> {
   bool _touring = false;
   bool _toured = false;
   bool _finishing = false;
+
+  /// Açık turun görevleri: tur boyunca aynı nesneler kalmalı, yoksa ekran
+  /// yeniden kurulunca kesinti bildirimi eski görev ekranına ulaşmaz.
+  List<TaskStep>? _tourTasks;
   int _usedRuns = 0;
 
   AppController get app => widget.app;
@@ -89,9 +93,16 @@ class _SetupScreenState extends State<SetupScreen> {
   /// Oturum 0'a dönüldü: kalibrasyon bitmişse doğrudan menü açılır.
   Future<void> _resume(String id) async {
     await app.sessions.closeOpenRuns(id, now: clock.now().toUtc());
-    final p = await app.sessions.progress(id);
-    if (!p.finishedTasks.contains('calibration')) return;
     final payload = await app.sessions.uploadPayload(id);
+    // Yalnızca kesintisiz biten kalibrasyon sayılır (iki kez kesilmiş
+    // kalibrasyon da `finishedTasks`'ta görünür ama geçerli değildir).
+    final calibrated = (payload['task_runs']! as List).cast<Map>().any(
+      (r) =>
+          r['task'] == 'calibration' &&
+          r['interrupted'] == false &&
+          r['ended_at'] != null,
+    );
+    if (!calibrated) return;
     final saved = _parseHm(payload['daily_time']);
     if (!mounted) return;
     setState(() {
@@ -114,7 +125,10 @@ class _SetupScreenState extends State<SetupScreen> {
 
   void _startTour() {
     if (!canStartPracticeTour(_usedRuns)) return;
-    setState(() => _touring = true);
+    setState(() {
+      _tourTasks = widget.practiceTasks();
+      _touring = true;
+    });
   }
 
   @override
@@ -189,7 +203,7 @@ class _SetupScreenState extends State<SetupScreen> {
           child: PracticeTour(
             store: app.sessions,
             sessionId: id,
-            tasks: widget.practiceTasks(),
+            tasks: _tourTasks!,
             cues: widget.cues,
             rt: widget.rt,
             onDone: _enterMenu,

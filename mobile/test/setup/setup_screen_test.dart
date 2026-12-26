@@ -89,6 +89,25 @@ String buttonText(WidgetTester t, String key) => t
     )
     .data!;
 
+Future<void> interrupt(WidgetTester t) async {
+  for (final s in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ]) {
+    t.binding.handleAppLifecycleStateChanged(s);
+  }
+  await settle(t);
+  for (final s in [
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    t.binding.handleAppLifecycleStateChanged(s);
+  }
+  await settle(t);
+}
+
 void main() {
   testWidgets('after calibration shows practice menu', (t) async {
     phone(t);
@@ -322,6 +341,93 @@ void main() {
               as List;
       expect(runs.map((r) => r['restarted']), [false, true]);
       expect((runs.last['trials'] as List), hasLength(12));
+    });
+  });
+
+  testWidgets('two killed calibrations recalibrate', (t) async {
+    phone(t);
+    final now = DateTime(2027, 1, 5, 9, 26);
+    await withClock(Clock.fixed(now), () async {
+      final e = await enrolled(t, now);
+      await real(t, () async {
+        final id = await e.sessions.startSession(
+          index: 0,
+          localDate: LocalDate.fromDateTime(now),
+          startedAt: now.toUtc(),
+          tzOffsetMinutes: 180,
+          gapDays: null,
+          appVersion: '0.1.0+1',
+          dailyTime: '09:30',
+        );
+        final first = await e.sessions.startTaskRun(
+          id,
+          task: 'calibration',
+          setId: 'calibration-v1',
+          startedAt: now.toUtc(),
+        );
+        await e.sessions.endTaskRun(
+          first,
+          endedAt: now.toUtc(),
+          interrupted: true,
+        );
+        await e.sessions.startTaskRun(
+          id,
+          task: 'calibration',
+          setId: 'calibration-v1',
+          startedAt: now.toUtc(),
+          restarted: true,
+        );
+        await withClock(Clock.fixed(now), e.app.refresh);
+      });
+      await openSetup(t, e);
+      await settle(t);
+      expect(find.byKey(const Key('practice-start')), findsNothing);
+      expect(find.byKey(const Key('calibrate')), findsOneWidget);
+    });
+  });
+
+  testWidgets('second interruption in the tour survives an app refresh', (
+    t,
+  ) async {
+    phone(t);
+    final now = DateTime(2027, 1, 5, 9, 26);
+    await withClock(Clock.fixed(now), () async {
+      final e = await enrolled(t, now);
+      // Uygulamadaki gibi: ekran HatirlaRoot altında, her refresh'te yeniden kurulur.
+      await t.pumpWidget(
+        HatirlaApp(
+          home: HatirlaRoot(
+            app: e.app,
+            screenFor: (_) => SetupScreen(
+              app: e.app,
+              cues: RecordingCuePlayer(),
+              rt: FakeRtClock(),
+              measure: () async => List.filled(119, 16.667),
+              requestNotifications: () async => true,
+              practiceTasks: fakeTasks,
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      await calibrate(t);
+      await tapReal(t, 'practice-start');
+      await tapReal(t, 'fake-start-object_location');
+      await interrupt(t);
+      // Dönüşte uygulama gönderip yeniler (main.dart'taki _Lifecycle).
+      await real(t, () => withClock(Clock.fixed(now), e.app.refresh));
+      await settle(t);
+      await tapReal(t, 'fake-start-object_location');
+      await interrupt(t);
+      expect(find.byKey(const Key('fake-start-flanker')), findsOneWidget);
+      final id = (await real(t, e.sessions.records)).single.id;
+      final runs =
+          (await real(t, () => e.sessions.uploadPayload(id)))['task_runs']
+              as List;
+      expect(runs.skip(1).map((r) => (r['task'], r['interrupted'])), [
+        ('object_location', true),
+        ('object_location', true),
+      ]);
     });
   });
 

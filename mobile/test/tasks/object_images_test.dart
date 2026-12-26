@@ -29,7 +29,14 @@ void main() {
   test('license file is present', () {
     expect(
       File('assets/objects/LICENSE').readAsStringSync(),
-      contains('Apache License'),
+      allOf(
+        contains('Apache License'),
+        // Tam metin (Apache-2.0 §4(a): lisansın bir kopyası verilmeli).
+        contains(
+          'TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION',
+        ),
+        contains('END OF TERMS AND CONDITIONS'),
+      ),
     );
     expect(File('assets/objects/SOURCES.md').existsSync(), isTrue);
   });
