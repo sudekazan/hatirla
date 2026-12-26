@@ -30,8 +30,9 @@ Uyku ve yorgunluk her oturumdan önce iki kısa soruyla kaydedilir.
 
 | Aşama | Zaman | İçerik |
 |---|---|---|
-| **Aşama 1: bitirme projesi** | Aralık 2026 – Mayıs 2027 | Uygulama, doktor paneli, analiz kodu ve teknik doğrulama |
-| **Aşama 2: doğrulama çalışması** | Bitirme sonrasında | Sağlıklı ve hafif bilişsel bozukluğu (HBB) olan gönüllülerle geçerlik-güvenirlik çalışması |
+| **Bitirme projesi** | Aralık 2026 – Mayıs 2027 | Uygulama, doktor paneli, analiz kodu ve teknik doğrulama |
+
+Katılımcılarla çalışma yapılmaz. Uygulama geliştiricinin ve danışmanın telefonlarında denenir; panelde ve sunumda örnek ve simüle veri gösterilir.
 
 ## Durum ve yol haritası
 

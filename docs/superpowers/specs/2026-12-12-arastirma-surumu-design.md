@@ -3,6 +3,7 @@
 - **Tarih:** 12 Aralık 2026
 - **Durum:** Taslak, onay bekliyor
 - **Bitirme teslimi:** Mayıs 2027
+- **Güncelleme (26 Aralık 2026):** Katılımcılarla çalışma yapılmayacak. Uygulamayı yalnızca geliştirici, danışman ve jüri kullanır; panelde ve sunumda örnek ve simüle veri gösterilir. Bu belgedeki "katılımcı" sözcüğü uygulamanın kullanıcısını anlatır. Öneri metni de buna göre yeniden yazıldı (yazılım geliştirme ve teknik doğrulama).
 - **Dayandığı metin:** *Akıllı Telefon Tabanlı Tekrarlı Kısa Testlerle Ölçülen Öğrenme Eğrisi ve Tepki Süresi Değişkenliğinin Bilişsel Bozulmanın Erken Taranmasındaki Ayırt Ediciliği* (bitirme projesi önerisi, Sudenur Kazan)
 
 Bu belgede **"(öneri)"** ile işaretli maddeler belgeyi yazanın verdiği kararlardır. Onaylanmadan kesinleşmez. Hepsi Bölüm 20'de toplu olarak listelenmiştir.
@@ -19,9 +20,9 @@ Klinikteki kâğıt-kalem testleri tek seferde yapılır. Eğitimden, yorgunlukt
 
 ölçer. Doktor bu 14 günlük veriyi panelde görür ve PDF olarak indirir. Bu veri, "bu kişi ileri incelemeye gönderilmeli mi?" kararına yardımcı olur.
 
-**Uygulama tanı koymaz.** Katılımcı kendi sonucunu görmez. Rapor ölçümleri ve eğrileri gösterir ama yorum yapmaz ("risk yüksek" gibi bir etiket yoktur). Yorum için gereken referans değerler, bitirme sonrasında yapılacak doğrulama çalışmasından elde edilecektir.
+**Uygulama tanı koymaz.** Katılımcı kendi sonucunu görmez. Rapor ölçümleri ve eğrileri gösterir ama yorum yapmaz ("risk yüksek" gibi bir etiket yoktur). Yorum için gereken referans değerler bu projenin kapsamında değildir.
 
-**Bitirme kapsamı yalnızca yazılımdır.** Katılımcılarla yapılacak çalışma bitirme sonrasında klinisyenlerle yürütülecek. Bu çalışma 52 kişilik klinik doğrulamayı, MoCA uygulamasını ve yaşlılarla kullanılabilirlik denemesini kapsar. Bitirmede teslim edilen uygulama bu çalışmaya hazır olacaktır.
+**Proje yalnızca yazılım ve teknik doğrulamadır.** Katılımcılarla çalışma yapılmaz. Uygulama geliştiricinin ve danışmanın cihazlarında denenir; sunumda örnek ve simüle veriyle gösterilir.
 
 ## 2. Kapsam
 
@@ -60,7 +61,7 @@ Klinikteki kâğıt-kalem testleri tek seferde yapılır. Eğitimden, yorgunlukt
 
 ### 2.2 Kapsam dışı
 
-- Tanı, risk etiketi, "normal/anormal" yorumu ve referans değer gösterimi. Bunlar doğrulama çalışmasından sonra eklenecektir.
+- Tanı, risk etiketi, "normal/anormal" yorumu ve referans değer gösterimi.
 - Katılımcıya sonuç, puan ya da grafik gösterilmesi.
 - Gemini ya da herhangi bir üçüncü taraf yapay zekâ servisi.
 - Firebase, Crashlytics, analitik SDK'ları gibi veriyi yurt dışına gönderen servisler.
@@ -68,7 +69,7 @@ Klinikteki kâğıt-kalem testleri tek seferde yapılır. Eğitimden, yorgunlukt
 - Hasta yakını uygulaması ve yakına rapor.
 - Uyarlanır zorluk. Her gün eşit zorlukta set kullanma ilkesiyle çeliştiği için yapılmaz.
 - Çoklu dil. Uygulama yalnızca Türkçe olacaktır.
-- Klinik çalışmanın yürütülmesi (katılımcı bulma, MoCA uygulaması).
+- Katılımcılarla herhangi bir çalışma (klinik doğrulama, kullanılabilirlik denemesi, MoCA uygulaması).
 
 ### 2.3 Anti-hedefler: çalışsa bile başarısızlık sayılacak durumlar
 
@@ -283,7 +284,7 @@ Yüz ifadesi, iyi olan uçta mutlu yüz olacak şekilde seçilir.
 - **Katılımcı başına çıktılar:**
   - Anlık doğru sayısının oturum sırasına göre öğrenme eğimi (doğrusal ve log(oturum) ile)
   - Gecikmeli hatırlamanın eğimi
-- **Zorluk ayarı:** Çift sayısı, gösterim süresi ve ızgara boyutu bir yapılandırma dosyasındadır. Bunlar değişirse uyaran sürümü artar. Tavan etkisi bitirme sonrasındaki ön denemede bu ayarlarla giderilecektir.
+- **Zorluk ayarı:** Çift sayısı, gösterim süresi ve ızgara boyutu bir yapılandırma dosyasındadır. Bunlar değişirse uyaran sürümü artar. Tavan etkisi görülürse bu ayarlarla giderilebilir.
 
 ### 8.2 Oklu dikkat (seçici dikkat ve ketleme)
 
@@ -688,7 +689,7 @@ Ocak'taki sınav dönemi düşünülerek 2. adıma pay bırakılmıştır. Her a
 
 Bu maddeler Word dosyasına "değişiklikleri izle" açıkken işlenir.
 
-1. **Kapsam:** Bitirme projesi = uygulamanın araştırma sürümü (İP1) + teknik doğrulama. 52 kişilik geçerlik-güvenirlik çalışması (İP2–İP4) bitirme sonrasında, danışman yürütücülüğünde yapılacak çalışma olarak anlatılır. Takvim ve iş paketi tablosu buna göre güncellenir.
+1. **Kapsam:** *(26 Aralık 2026: Katılımcı çalışması tümüyle çıkarıldı; öneri metni yazılım geliştirme ve teknik doğrulamaya göre yeniden yazıldı. Bu bölümdeki diğer maddeler o tarihten önceki revizyonu anlatır.)* Bitirme projesi = uygulamanın araştırma sürümü (İP1) + teknik doğrulama. 52 kişilik geçerlik-güvenirlik çalışması (İP2–İP4) bitirme sonrasında, danışman yürütücülüğünde yapılacak çalışma olarak anlatılır. Takvim ve iş paketi tablosu buna göre güncellenir.
 2. **Dışlanma ölçütü:** "Orta veya ileri evre demans" yerine **"demans tanısı almış olmak"** yazılır. Bilişsel bozulma grubu yalnızca HBB'dir.
 3. **Okuryazarlık ve MoCA:** Grup belirlemede nöroloğun klinik HBB tanısı esas alınır. MoCA ikincil ölçüttür ve eğitime göre düzeltilmiş kesme puanıyla kullanılır (öneri, danışmanla teyit edilecek).
 4. **H3:** Üç model karşılaştırılır (1. oturum / 14 oturum ortalaması / ortalama + eğim + değişkenlik).
