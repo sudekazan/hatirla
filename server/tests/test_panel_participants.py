@@ -102,3 +102,106 @@ def test_panel_http_errors_are_html(app, client, db):
     r = client.get("/api/v1/me")
     assert r.status_code == 401
     assert r.headers["content-type"].startswith("application/json")
+
+
+# --- Yeni katılımcı (Görev 4) ---
+
+import re
+
+import segno
+from sqlalchemy import select, text
+
+from app.models import AuditLog, Participant
+from app.panel.qr import qr_svg
+from app.security import verify_pin
+from tests.panel_helpers import csrf_from
+
+FORM_ID_RE = re.compile(r'name="form_id" value="([^"]+)"')
+NEW_URL = "/panel/katilimci/yeni"
+
+
+def _new_form(client) -> dict:
+    html = client.get(NEW_URL).text
+    return {"csrf_token": csrf_from(html), "form_id": FORM_ID_RE.search(html).group(1)}
+
+
+def _valid(**over) -> dict:
+    data = {"age": "70", "sex": "K", "education_years": "8", "group": "bilinmiyor", "moca": ""}
+    data.update(over)
+    return data
+
+
+def test_new_participant_form_has_labels(client, db):
+    login_as(client, db)
+    html = client.get(NEW_URL).text
+    for label in ("Yaş", "Cinsiyet", "Eğitim yılı", "Grup", "MoCA puanı"):
+        assert re.search(rf"<label[^>]*>\s*{label}", html), label
+    form = re.search(r'<form id="katilimci-formu".*?</form>', html, re.S).group(0)
+    names = set(re.findall(r'name="([^"]+)"', form))
+    assert names == {"csrf_token", "form_id", "age", "sex", "education_years", "group", "moca"}
+
+
+def test_create_participant_shows_code_qr_and_pin_once(client, db):
+    me = login_as(client, db)
+    r = client.post(NEW_URL, data={**_new_form(client), **_valid()})
+    assert r.status_code == 200
+    assert "no-store" in r.headers["cache-control"]
+    p = db.scalar(select(Participant))
+    assert p.created_by_id == me.id
+    assert p.age == 70 and p.sex == "K" and p.education_years == 8
+    html = r.text
+    assert "Katılımcı oluşturuldu" in html
+    assert p.code in html
+    assert qr_svg(p.code) in html
+    assert "Bu PIN bir daha gösterilmeyecek." in html
+    pin = re.search(r'<p class="pin"[^>]*>(\d{4})</p>', html).group(1)
+    assert verify_pin(pin, p.researcher_pin_hash)
+    row = db.scalar(select(AuditLog))
+    assert row.action == "create_participant" and row.participant_code == p.code
+    dump = " ".join(str(v) for v in db.execute(text("SELECT * FROM audit_log")).one())
+    assert pin not in dump
+    assert pin not in r.headers.get("set-cookie", "")
+
+
+def test_invalid_values_rerender_form(client, db):
+    login_as(client, db)
+    cases = [
+        ({"age": "yetmiş"}, "Yaş bir sayı olmalı."),
+        ({"age": "15"}, "Yaş 18 ile 120 arasında olmalı."),
+        ({"education_years": "31"}, "Eğitim yılı 0 ile 30 arasında olmalı."),
+        ({"moca": "31"}, "MoCA puanı 0 ile 30 arasında olmalı."),
+        ({"sex": "X"}, "Cinsiyet seçin."),
+    ]
+    for over, message in cases:
+        r = client.post(NEW_URL, data={**_new_form(client), **_valid(**{"education_years": "12", **over})})
+        assert r.status_code == 400, over
+        assert r.headers["content-type"].startswith("text/html")
+        assert message in r.text, over
+        if "education_years" not in over:
+            assert 'value="12"' in r.text  # girilen değer korunur
+    assert db.scalar(select(Participant)) is None
+
+
+def test_resubmitting_the_form_creates_one_participant(client, db):
+    login_as(client, db)
+    data = {**_new_form(client), **_valid()}
+    assert client.post(NEW_URL, data=data).status_code == 200
+    r = client.post(NEW_URL, data=data)
+    assert r.status_code == 303
+    assert r.headers["location"] == "/panel/"
+    assert "Bu form zaten gönderildi." in client.get("/panel/").text
+    assert len(db.scalars(select(Participant)).all()) == 1
+
+
+def test_moca_and_group_optional(client, db):
+    login_as(client, db)
+    data = {**_new_form(client), "age": "70", "sex": "E", "education_years": "5", "moca": ""}
+    assert client.post(NEW_URL, data=data).status_code == 200
+    p = db.scalar(select(Participant))
+    assert p.moca_total is None
+    assert p.group == "bilinmiyor"
+
+
+def test_qr_svg_encodes_only_code():
+    assert qr_svg("K7M4QX") == segno.make("K7M4QX", error="m").svg_inline(scale=8, border=4)
+    assert qr_svg("K7M4QX").startswith("<svg")

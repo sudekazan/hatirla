@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.models import Device, Participant, StudySession, User
 from app.models.choices import GROUPS, SEXES
 from app.security import hash_pin, new_participant_code, new_pin, normalize_code
+from app.services.audit import log_action
 from app.text import is_clean_text
 from app.services.progress import ParticipantProgress, SessionFact, compute_progress
 
@@ -29,8 +30,12 @@ def create_participant(
     education_years: int,
     group: str = "bilinmiyor",
     moca_total: int | None = None,
+    audit: bool = False,
 ) -> tuple[Participant, str]:
-    """Katılımcıyı oluşturur; katılımcıyı ve bir kez gösterilecek düz PIN'i döner."""
+    """Katılımcıyı oluşturur; katılımcıyı ve bir kez gösterilecek düz PIN'i döner.
+
+    audit=True ise (panel) denetim kaydı aynı işlemde yazılır.
+    """
     _check_range("Yaş", age, 18, 120)
     _check_range("Eğitim yılı", education_years, 0, 30)
     _check_range("MoCA puanı", moca_total, 0, 30)
@@ -59,6 +64,8 @@ def create_participant(
             if "uq_participants_code" not in str(exc.orig):
                 raise
             continue
+        if audit:
+            log_action(db, user=created_by, action="create_participant", participant=participant)
         db.commit()
         return participant, pin
     raise RuntimeError("Benzersiz bir katılımcı kodu üretilemedi.")
