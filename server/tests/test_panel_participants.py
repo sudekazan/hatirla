@@ -61,6 +61,7 @@ def test_missing_row_is_flagged(client, db):
     _with_sessions(db, fine, {1: 1})
     html = client.get("/panel/").text
     assert html.count("2 gündür oturum yok") == 1
+    assert "En az 2 gündür oturum yok" in html
     row = html[html.index("K7M4QX") - 400 : html.index("K7M4QX")]
     assert "isaretli" in row
 
@@ -109,7 +110,7 @@ def test_panel_http_errors_are_html(app, client, db):
 import re
 
 import segno
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from app.models import AuditLog, Participant
 from app.panel.qr import qr_svg
@@ -215,3 +216,26 @@ def test_qr_is_a_regular_qr_code_not_micro():
     assert m, "SVG ölçeklenebilmeli (viewBox)"
     modules = int(m.group(1)) // 8 - 2 * 4
     assert modules >= 21  # QR sürüm 1 en az 21x21; Micro QR en çok 17x17
+
+
+def test_double_click_creates_one_participant(client, db):
+    # Çift tıklama: iki istek de ilk cevaptan önceki çerezle gelir.
+    login_as(client, db)
+    data = {**_new_form(client), **_valid()}
+    saved = dict(client.cookies)
+    assert client.post(NEW_URL, data=data).status_code == 200
+    client.cookies.clear()
+    for k, v in saved.items():
+        client.cookies.set(k, v, path="/panel")
+    r = client.post(NEW_URL, data=data)
+    assert r.status_code == 303
+    assert len(db.scalars(select(Participant)).all()) == 1
+    assert db.scalar(select(func.count()).select_from(AuditLog)) == 1
+
+
+def test_missing_flag_says_at_least(client, db):
+    me = login_as(client, db)
+    late = add_participant(db, me, code="K7M4QX", status="active")
+    _with_sessions(db, late, {1: 10})
+    html = client.get("/panel/").text
+    assert "En az 2 gündür oturum yok" in html

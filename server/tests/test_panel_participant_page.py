@@ -220,3 +220,14 @@ def test_post_without_csrf_rejected(client, db):
     assert r.status_code == 403
     db.refresh(p)
     assert p.group == "bilinmiyor"
+
+
+def test_pin_copy_says_phone_switches_on_next_connection(client, db):
+    me = login_as(client, db)
+    _participant(db, me)
+    page = client.get(URL).text
+    assert "hemen geçersiz" not in page
+    assert "Telefon yeni PIN'e bir sonraki bağlantıda geçer." in page
+    r = _post(client, "pin")
+    assert "Telefon yeni PIN'e bir sonraki bağlantıda geçer." in r.text
+    assert "Eski PIN artık geçersiz" not in r.text

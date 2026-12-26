@@ -16,6 +16,7 @@ from app.panel.common import device_local_time, flash, render
 from app.panel.qr import qr_svg
 from app.security import normalize_code
 from app.services.participants import (
+    FormAlreadySubmitted,
     active_device,
     create_participant,
     delete_participant,
@@ -124,7 +125,11 @@ def new_participant_submit(
                 group=group,
                 moca_total=moca_v,
                 audit=True,
+                form_id=form_id,
             )
+        except FormAlreadySubmitted:
+            flash(request, "Bu form zaten gönderildi.")
+            return RedirectResponse("/panel/", status_code=303)
         except ValueError as exc:
             db.rollback()
             message = str(exc)

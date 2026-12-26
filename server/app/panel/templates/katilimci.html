@@ -121,7 +121,7 @@
   <div class="kart kart-genis">
     <form method="post" action="/panel/katilimci/{{ p.code }}/pin">
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
-      <p class="ipucu">PIN kaybolduysa yenisini üretin. Eski PIN hemen geçersiz olur.</p>
+      <p class="ipucu">PIN kaybolduysa yenisini üretin. Telefon yeni PIN'e bir sonraki bağlantıda geçer.</p>
       <button type="submit" class="dugme dugme-ikincil">Yeni PIN üret</button>
     </form>
   </div>

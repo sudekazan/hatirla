@@ -16,6 +16,10 @@ from app.services.progress import ParticipantProgress, SessionFact, compute_prog
 MAX_CODE_ATTEMPTS = 5
 
 
+class FormAlreadySubmitted(Exception):
+    """Aynı "yeni katılımcı" formu ikinci kez gönderildi; yeni katılımcı oluşturulmadı."""
+
+
 def _check_range(name: str, value: int | None, low: int, high: int) -> None:
     if value is not None and not low <= value <= high:
         raise ValueError(f"{name} {low} ile {high} arasında olmalı.")
@@ -31,6 +35,7 @@ def create_participant(
     group: str = "bilinmiyor",
     moca_total: int | None = None,
     audit: bool = False,
+    form_id: str | None = None,
 ) -> tuple[Participant, str]:
     """Katılımcıyı oluşturur; katılımcıyı ve bir kez gösterilecek düz PIN'i döner.
 
@@ -56,11 +61,15 @@ def create_participant(
             group=group,
             moca_total=moca_total,
             researcher_pin_hash=pin_hash,
+            creation_form_id=form_id,
         )
         try:
             with db.begin_nested():
                 db.add(participant)
         except IntegrityError as exc:
+            if "uq_participants_creation_form_id" in str(exc.orig):
+                db.rollback()
+                raise FormAlreadySubmitted from exc
             if "uq_participants_code" not in str(exc.orig):
                 raise
             continue

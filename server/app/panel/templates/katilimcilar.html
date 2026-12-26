@@ -26,7 +26,7 @@
       <td>{% if pr.compliance_pct is none %}—{% else %}%{{ pr.compliance_pct }}{% endif %}</td>
       <td>
         {{ pr.last_session | tarih }}
-        {% if pr.missing %}<span class="isaret">2 gündür oturum yok</span>{% endif %}
+        {% if pr.missing %}<span class="isaret">En az 2 gündür oturum yok</span>{% endif %}
       </td>
       {% if is_admin %}<td>{{ p.created_by.email }}</td>{% endif %}
     </tr>
