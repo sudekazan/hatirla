@@ -1,0 +1,76 @@
+"""Panel sayfaları için ortak yardımcılar: şablon gösterme, bildirim, etiketler, tarih biçimleri."""
+
+from datetime import UTC, date, datetime, timedelta
+
+from fastapi import Request
+from fastapi.responses import HTMLResponse
+
+from app.models import User
+from app.panel.auth import ROLE_LABELS, csrf_token, templates
+from app.services.progress import PANEL_TZ
+
+STATUS_LABELS = {
+    "enrolled": "Kayıtlı",
+    "active": "Devam ediyor",
+    "completed": "Tamamlandı",
+    "expired": "Süresi doldu",
+    "withdrawn": "Geri çekildi",
+}
+GROUP_LABELS = {"saglikli": "Sağlıklı", "hbb": "HBB", "bilinmiyor": "Bilinmiyor"}
+SEX_LABELS = {"K": "Kadın", "E": "Erkek"}
+
+_FLASH_KEY = "bildirim"
+
+
+def flash(request: Request, text: str) -> None:
+    """Bir sonraki sayfada bir kez gösterilecek kısa bildirim. PIN ya da kişisel veri yazılmaz."""
+    request.session[_FLASH_KEY] = text
+
+
+def render(
+    request: Request,
+    user: User | None,
+    template: str,
+    context: dict | None = None,
+    *,
+    status: int = 200,
+) -> HTMLResponse:
+    ctx = {
+        "user": user,
+        "role_label": ROLE_LABELS[user.role] if user else None,
+        "is_admin": bool(user and user.role == "admin"),
+        "csrf": csrf_token(request),
+        "bildirim": request.session.pop(_FLASH_KEY, None),
+        "STATUS_LABELS": STATUS_LABELS,
+        "GROUP_LABELS": GROUP_LABELS,
+        "SEX_LABELS": SEX_LABELS,
+    }
+    ctx.update(context or {})
+    return templates.TemplateResponse(request, template, ctx, status_code=status)
+
+
+def _tarih(value: date | datetime | None) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, datetime):
+        value = value.astimezone(PANEL_TZ).date()
+    return value.strftime("%d.%m.%Y")
+
+
+def _saat(value: datetime | None) -> str:
+    """İstanbul saatiyle SS:DD."""
+    return "—" if value is None else value.astimezone(PANEL_TZ).strftime("%H:%M")
+
+
+def device_local_time(started_at: datetime, tz_offset_minutes: int) -> str:
+    """Oturumun cihazdaki yerel başlama saati, SS:DD."""
+    return (started_at.astimezone(UTC) + timedelta(minutes=tz_offset_minutes)).strftime("%H:%M")
+
+
+def _oturum_adi(index: int) -> str:
+    return "Kurulum" if index == 0 else str(index)
+
+
+templates.env.filters["tarih"] = _tarih
+templates.env.filters["saat"] = _saat
+templates.env.filters["oturum_adi"] = _oturum_adi

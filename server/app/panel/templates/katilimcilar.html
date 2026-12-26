@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="baslik-satiri">
+  <h1>Katılımcılar</h1>
+  <a class="dugme dugme-birincil" href="/panel/katilimci/yeni">Yeni katılımcı</a>
+</div>
+{% if rows %}
+<div class="tablo-kutu">
+<table class="tablo">
+  <thead>
+    <tr>
+      <th scope="col">Kod</th>
+      <th scope="col">Durum</th>
+      <th scope="col">İlerleme</th>
+      <th scope="col">Uyum</th>
+      <th scope="col">Son oturum</th>
+      {% if is_admin %}<th scope="col">Oluşturan</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for p, pr in rows %}
+    <tr class="{% if pr.missing %}isaretli{% endif %}">
+      <td><a class="kod" href="/panel/katilimci/{{ p.code }}">{{ p.code }}</a></td>
+      <td>{{ STATUS_LABELS[p.status] }}</td>
+      <td>oturum {{ pr.done }}/14</td>
+      <td>{% if pr.compliance_pct is none %}—{% else %}%{{ pr.compliance_pct }}{% endif %}</td>
+      <td>
+        {{ pr.last_session | tarih }}
+        {% if pr.missing %}<span class="isaret">2 gündür oturum yok</span>{% endif %}
+      </td>
+      {% if is_admin %}<td>{{ p.created_by.email }}</td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="kart bos-durum">
+  <p>Henüz katılımcı yok.</p>
+  <p class="ipucu">Yeni bir katılımcı ekleyin; telefon, verilen kodla ya da QR ile kurulur.</p>
+  <a class="dugme dugme-birincil" href="/panel/katilimci/yeni">Yeni katılımcı</a>
+</div>
+{% endif %}
+{% endblock %}

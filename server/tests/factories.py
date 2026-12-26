@@ -72,16 +72,18 @@ def add_session(
     index: int,
     *,
     id: uuid.UUID | None = None,
+    local_date: date = date(2027, 3, 1),
+    completed: bool = True,
 ) -> StudySession:
     session = StudySession(
         id=id or uuid.uuid4(),
         participant_id=participant.id,
         device_id=device.id,
         session_index=index,
-        local_date=date(2027, 3, 1),
-        started_at=datetime(2027, 3, 1, 9, 0, tzinfo=timezone.utc),
+        local_date=local_date,
+        started_at=datetime(local_date.year, local_date.month, local_date.day, 9, 0, tzinfo=timezone.utc),
         tz_offset_minutes=180,
-        completed=True,
+        completed=completed,
         stimulus_version="1",
         app_version="1.0.0",
     )

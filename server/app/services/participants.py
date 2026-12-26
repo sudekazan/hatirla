@@ -1,14 +1,16 @@
 """Katılımcılar ve cihazları."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models import Device, Participant, StudySession, User
 from app.models.choices import GROUPS, SEXES
 from app.security import hash_pin, new_participant_code, new_pin, normalize_code
+from app.text import is_clean_text
+from app.services.progress import ParticipantProgress, SessionFact, compute_progress
 
 MAX_CODE_ATTEMPTS = 5
 
@@ -93,3 +95,31 @@ def completed_session_indices(db: Session, participant: Participant) -> list[int
             .order_by(StudySession.session_index)
         )
     )
+
+
+def _visible_query(user: User):
+    query = select(Participant).options(
+        selectinload(Participant.sessions), selectinload(Participant.created_by)
+    )
+    if user.role != "admin":
+        query = query.where(Participant.created_by_id == user.id)
+    return query
+
+
+def visible_participants(db: Session, user: User) -> list[Participant]:
+    """Kullanıcının görebildiği katılımcılar, yeniden eskiye. Araştırmacı yalnızca kendininkileri görür."""
+    query = _visible_query(user).order_by(Participant.created_at.desc(), Participant.code)
+    return list(db.scalars(query))
+
+
+def get_visible(db: Session, user: User, raw_code: str) -> Participant | None:
+    """Koda göre katılımcı; kullanıcı onu göremiyorsa None (varlığı belli edilmez)."""
+    code = normalize_code(raw_code)
+    if len(code) != 6 or not is_clean_text(code):
+        return None
+    return db.scalar(_visible_query(user).where(Participant.code == code))
+
+
+def progress_of(p: Participant, today: date) -> ParticipantProgress:
+    facts = [SessionFact(s.session_index, s.local_date, s.completed) for s in p.sessions]
+    return compute_progress(facts, status=p.status, session1_date=p.session1_date, today=today)

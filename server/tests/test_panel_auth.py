@@ -6,23 +6,7 @@ from fastapi import Depends
 from app.panel import auth as panel_auth
 from app.panel.auth import require_admin
 from app.services.users import create_user
-
-PASSWORD = "uzun-bir-parola-123"
-CSRF_RE = re.compile(r'name="csrf_token" value="([^"]+)"')
-
-
-def csrf_from(html: str) -> str:
-    m = CSRF_RE.search(html)
-    assert m, "sayfada csrf_token yok"
-    return m.group(1)
-
-
-def login(client, email, password):
-    page = client.get("/panel/giris")
-    return client.post(
-        "/panel/giris",
-        data={"email": email, "password": password, "csrf_token": csrf_from(page.text)},
-    )
+from tests.panel_helpers import PASSWORD, csrf_from, login
 
 
 def make_user(db, role="clinician", email="doktor@example.org"):

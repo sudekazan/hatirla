@@ -9,14 +9,22 @@
 <body>
   {% if user %}
   <header class="ust-serit">
-    <span class="marka">Hatırla</span>
-    <form method="post" action="/panel/cikis">
-      <input type="hidden" name="csrf_token" value="{{ csrf }}">
-      <button type="submit" class="dugme dugme-ikincil">Çıkış yap</button>
-    </form>
+    <nav class="gezinme" aria-label="Ana menü">
+      <span class="marka">Hatırla</span>
+      <a href="/panel/">Katılımcılar</a>
+      {% if is_admin %}<a href="/panel/kullanicilar">Kullanıcılar</a>{% endif %}
+    </nav>
+    <div class="hesap">
+      <span class="hesap-bilgi">{{ user.email }} · {{ role_label }}</span>
+      <form method="post" action="/panel/cikis">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <button type="submit" class="dugme dugme-ikincil">Çıkış yap</button>
+      </form>
+    </div>
   </header>
   {% endif %}
   <main class="{% block main_class %}sayfa{% endblock %}">
+    {% if bildirim %}<p class="bildirim" role="status">{{ bildirim }}</p>{% endif %}
     {% block content %}{% endblock %}
   </main>
 </body>

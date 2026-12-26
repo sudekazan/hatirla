@@ -9,10 +9,8 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import User
 from app.panel.auth import (
-    ROLE_LABELS,
     check_csrf,
     csrf_token,
-    current_user,
     start_session,
     templates,
 )
@@ -72,10 +70,7 @@ def logout(request: Request, token: str = Form("", alias="csrf_token")):
     return RedirectResponse("/panel/giris", status_code=303)
 
 
-@router.get("/", response_class=HTMLResponse)
-def home(request: Request, user: User = Depends(current_user)):
-    return templates.TemplateResponse(
-        request,
-        "ana.html",
-        {"user": user, "role_label": ROLE_LABELS[user.role], "csrf": csrf_token(request)},
-    )
+# Alt yönlendiriciler (bu dosyadaki `router`a bağlanır; önek /panel).
+from app.panel import participants as _participants  # noqa: E402
+
+router.include_router(_participants.router)

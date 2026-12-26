@@ -5,20 +5,49 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.api import router as api_router
 from app.config import Settings, get_settings
 from app.db import make_engine
 from app.panel import router as panel_router
-from app.panel.auth import LoginRequired
+from app.panel.auth import LoginRequired, current_user
+from app.panel.common import render
 from app.ratelimit import SlidingWindowLimiter
+
+
+PANEL_ERROR_TITLES = {403: "Erişim yok", 404: "Bulunamadı"}
+PANEL_ERROR_DEFAULTS = {404: "Aradığınız sayfa bulunamadı."}
+
+
+def _panel_error_page(request: Request, exc: StarletteHTTPException):
+    user = None
+    db = request.app.state.sessionmaker()
+    try:
+        user = current_user(request, db)
+    except LoginRequired:
+        user = None
+    detail = exc.detail if isinstance(exc.detail, str) and exc.detail not in ("Not Found", "Forbidden") else None
+    message = detail or PANEL_ERROR_DEFAULTS.get(exc.status_code, "Bir hata oluştu.")
+    response = render(
+        request,
+        user,
+        "hata.html",
+        {"title": PANEL_ERROR_TITLES.get(exc.status_code, "Hata"), "message": message},
+        status=exc.status_code,
+    )
+    db.close()
+    if exc.headers:
+        response.headers.update(exc.headers)
+    return response
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -67,6 +96,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(LoginRequired)
     async def login_required(request: Request, exc: LoginRequired) -> RedirectResponse:
         return RedirectResponse("/panel/giris", status_code=303)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException):
+        # /panel altında hata JSON değil, Türkçe bir sayfa olarak gösterilir.
+        if not request.url.path.startswith("/panel"):
+            return await http_exception_handler(request, exc)
+        return _panel_error_page(request, exc)
 
     @app.get("/", include_in_schema=False)
     def root() -> RedirectResponse:

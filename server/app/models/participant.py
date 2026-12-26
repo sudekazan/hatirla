@@ -29,6 +29,7 @@ from app.models.choices import (
 
 if TYPE_CHECKING:
     from app.models.session import StudySession
+    from app.models.user import User
 
 
 class Participant(Base):
@@ -67,6 +68,7 @@ class Participant(Base):
     researcher_pin_hash: Mapped[str] = mapped_column(String(255))
     session1_date: Mapped[date | None] = mapped_column(Date)
 
+    created_by: Mapped["User"] = relationship()
     devices: Mapped[list["Device"]] = relationship(
         back_populates="participant", cascade="all, delete-orphan", passive_deletes=True
     )
