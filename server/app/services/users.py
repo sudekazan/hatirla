@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.models import User
 from app.models.choices import ROLES
 from app.security import hash_password, verify_password
+from app.services.audit import log_action
 from app.text import is_clean_text
 
 MAX_FAILED_LOGINS = 5
@@ -36,9 +37,12 @@ def get_by_email(db: Session, email: str) -> User | None:
     return db.scalar(select(User).where(User.email == email))
 
 
-def create_user(db: Session, *, email: str, password: str, role: str) -> User:
+def create_user(
+    db: Session, *, email: str, password: str, role: str, by: User | None = None
+) -> User:
+    """Kullanıcı oluşturur. by verilirse (panel) denetim kaydı aynı işlemde yazılır."""
     email = normalize_email(email)
-    if "@" not in email:
+    if "@" not in email or not is_clean_text(email):
         raise ValueError("Geçerli bir e-posta adresi girin.")
     if len(password) < MIN_PASSWORD_LENGTH:
         raise ValueError(f"Parola en az {MIN_PASSWORD_LENGTH} karakter olmalı.")
@@ -48,8 +52,23 @@ def create_user(db: Session, *, email: str, password: str, role: str) -> User:
         raise ValueError(f"Bu e-posta zaten kayıtlı: {email}")
     user = User(email=email, password_hash=hash_password(password), role=role)
     db.add(user)
+    if by is not None:
+        db.flush()
+        log_action(db, user=by, action="create_user", target_user=user)
     db.commit()
     return user
+
+
+def list_users(db: Session) -> list[User]:
+    return list(db.scalars(select(User).order_by(User.email)))
+
+
+def set_active(db: Session, target: User, *, by: User, active: bool) -> None:
+    if by.id == target.id:
+        raise ValueError("Kendi hesabınızı kapatamazsınız.")
+    target.is_active = active
+    log_action(db, user=by, action="activate_user" if active else "deactivate_user", target_user=target)
+    db.commit()
 
 
 def authenticate(db: Session, email: str, password: str, *, now: datetime) -> User | None:

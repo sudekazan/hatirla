@@ -210,3 +210,5 @@ tr.isaretli td:first-child { box-shadow: inset 4px 0 0 #b45309; }
   .sayfa { padding: 1.5rem 1rem; }
   .teslim { grid-template-columns: 1fr; }
 }
+
+.gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -72,5 +72,7 @@ def logout(request: Request, token: str = Form("", alias="csrf_token")):
 
 # Alt yönlendiriciler (bu dosyadaki `router`a bağlanır; önek /panel).
 from app.panel import participants as _participants  # noqa: E402
+from app.panel import users as _users  # noqa: E402
 
 router.include_router(_participants.router)
+router.include_router(_users.router)
