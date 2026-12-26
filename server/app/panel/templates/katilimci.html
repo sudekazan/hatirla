@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% macro hata(alan) %}{% if errors.get(alan) %}<p class="hata-metni" id="{{ alan }}-hata">{{ errors[alan] }}</p>{% endif %}{% endmacro %}
+{% block content %}
+<div class="baslik-satiri">
+  <h1>Katılımcı <span class="kod">{{ p.code }}</span></h1>
+  <a class="dugme dugme-ikincil" href="/panel/">Katılımcılara dön</a>
+</div>
+{% if errors.get('genel') %}<p class="uyari" role="alert">{{ errors['genel'] }}</p>{% endif %}
+
+<section class="bolum" aria-labelledby="bilgiler">
+  <h2 id="bilgiler">Bilgiler</h2>
+  <div class="kart kart-genis">
+    <dl class="bilgi-izgara">
+      <div><dt>Durum</dt><dd>{{ STATUS_LABELS[p.status] }}</dd></div>
+      <div><dt>Yaş</dt><dd>{{ p.age }}</dd></div>
+      <div><dt>Cinsiyet</dt><dd>{{ SEX_LABELS[p.sex] }}</dd></div>
+      <div><dt>Eğitim yılı</dt><dd>{{ p.education_years }}</dd></div>
+      <div><dt>Grup</dt><dd>{{ GROUP_LABELS[p.group] }}</dd></div>
+      <div><dt>MoCA puanı</dt><dd>{{ p.moca_total if p.moca_total is not none else "—" }}</dd></div>
+      <div><dt>Günlük saat</dt><dd>{{ p.daily_time.strftime("%H:%M") if p.daily_time else "—" }}</dd></div>
+      <div><dt>Oturum 1 tarihi</dt><dd>{{ p.session1_date | tarih }}</dd></div>
+      <div><dt>Oluşturulma</dt><dd>{{ p.created_at | tarih }}</dd></div>
+      {% if is_admin %}<div><dt>Oluşturan</dt><dd>{{ p.created_by.email }}</dd></div>{% endif %}
+    </dl>
+  </div>
+</section>
+
+<section class="bolum" aria-labelledby="cihaz">
+  <h2 id="cihaz">Cihaz</h2>
+  <div class="kart kart-genis">
+    {% if device %}
+    <dl class="bilgi-izgara">
+      <div><dt>Platform</dt><dd>{{ "iPhone" if device.platform == "ios" else "Android" }}</dd></div>
+      <div><dt>Model</dt><dd>{{ device.model }}</dd></div>
+      <div><dt>İşletim sistemi</dt><dd>{{ device.os_version }}</dd></div>
+      <div><dt>Uygulama sürümü</dt><dd>{{ device.app_version }}</dd></div>
+      <div><dt>Kayıt</dt><dd>{{ device.enrolled_at | tarih }} {{ device.enrolled_at | saat }}</dd></div>
+      <div><dt>Son görülme</dt><dd>{% if device.last_seen_at %}{{ device.last_seen_at | tarih }} {{ device.last_seen_at | saat }}{% else %}—{% endif %}</dd></div>
+    </dl>
+    <form method="post" action="/panel/katilimci/{{ p.code }}/cihaz-iptal" class="yazdirma-yok">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <p class="ipucu">Telefon değiştiyse ya da kaybolduysa cihazı iptal edin; yeni telefon aynı kodla kurulur.</p>
+      <button type="submit" class="dugme dugme-ikincil">Cihazı iptal et</button>
+    </form>
+    {% else %}
+    <p>Etkin cihaz yok. Telefon bu kodla kurulabilir.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="bolum" aria-labelledby="oturumlar">
+  <h2 id="oturumlar">Oturumlar</h2>
+  {% if session_rows %}
+  <div class="tablo-kutu">
+  <table class="tablo">
+    <thead>
+      <tr>
+        <th scope="col">Oturum</th><th scope="col">Tarih</th><th scope="col">Saat</th><th scope="col">Durum</th>
+        <th scope="col" class="sayi">Uyku</th><th scope="col" class="sayi">Yorgunluk</th><th scope="col">Tek başına</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s, local_time in session_rows %}
+      <tr>
+        <td>{{ s.session_index | oturum_adi }}</td>
+        <td>{{ s.local_date | tarih }}</td>
+        <td>{{ local_time }}</td>
+        <td>{{ "Tamamlandı" if s.completed else "Yarım" }}</td>
+        <td class="sayi">{{ s.sleep if s.sleep is not none else "—" }}</td>
+        <td class="sayi">{{ s.fatigue if s.fatigue is not none else "—" }}</td>
+        <td>{% if s.alone is none %}—{% elif s.alone %}Evet{% else %}Hayır{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="ipucu">Saatler telefonun kendi saatiyle gösterilir.</p>
+  {% else %}
+  <div class="kart kart-genis"><p>Henüz oturum yok.</p></div>
+  {% endif %}
+</section>
+
+{% if p.status != "withdrawn" %}
+<section class="bolum yazdirma-yok" aria-labelledby="ayarlar">
+  <h2 id="ayarlar">Ayarlar</h2>
+  <div class="kart kart-genis">
+    <form method="post" action="/panel/katilimci/{{ p.code }}/ayarlar">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="form-izgara">
+        <div class="alan">
+          <label for="daily_time">Günlük saat</label>
+          <input id="daily_time" name="daily_time" type="text" inputmode="numeric" placeholder="SS:DD" value="{{ values.get('daily_time', p.daily_time.strftime('%H:%M') if p.daily_time else '') }}"{% if errors.get('daily_time') %} aria-invalid="true" aria-describedby="daily_time-hata"{% endif %}>
+          <p class="ipucu">Boş bırakılırsa değişmez. Telefon yeni saati bir sonraki bağlantıda alır.</p>
+          {{ hata('daily_time') }}
+        </div>
+        <div class="alan">
+          <label for="group">Grup</label>
+          <select id="group" name="group">
+            {% set current_group = values.get('group', p.group) %}
+            {% for value, label in GROUP_LABELS.items() %}
+            <option value="{{ value }}"{% if current_group == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          {{ hata('group') }}
+        </div>
+        <div class="alan">
+          <label for="moca">MoCA puanı</label>
+          <input id="moca" name="moca" type="number" inputmode="numeric" min="0" max="30" value="{{ values.get('moca', p.moca_total if p.moca_total is not none else '') }}"{% if errors.get('moca') %} aria-invalid="true" aria-describedby="moca-hata"{% endif %}>
+          <p class="ipucu">Boş bırakılırsa silinir.</p>
+          {{ hata('moca') }}
+        </div>
+      </div>
+      <button type="submit" class="dugme dugme-birincil dar">Ayarları kaydet</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+<section class="bolum yazdirma-yok" aria-labelledby="pin-baslik">
+  <h2 id="pin-baslik">Araştırmacı PIN'i</h2>
+  <div class="kart kart-genis">
+    <form method="post" action="/panel/katilimci/{{ p.code }}/pin">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <p class="ipucu">PIN kaybolduysa yenisini üretin. Telefon yeni PIN'e bir sonraki bağlantıda geçer.</p>
+      <button type="submit" class="dugme dugme-ikincil">Yeni PIN üret</button>
+    </form>
+  </div>
+</section>
+
+{% if p.status != "withdrawn" %}
+<section class="bolum yazdirma-yok" aria-labelledby="geri-cek-baslik">
+  <h2 id="geri-cek-baslik">Geri çekme</h2>
+  <div class="kart kart-genis tehlike-kutu">
+    <form method="post" action="/panel/katilimci/{{ p.code }}/geri-cek">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <p class="ipucu">Katılımcı çalışmadan çekilirse telefon yeni oturum açmaz ve teşekkür ekranını gösterir. Veriler silinmez.</p>
+      <div class="alan">
+        <label class="onay" for="onay"><input id="onay" name="onay" type="checkbox" value="1"> Katılımcının çalışmadan çekildiğini onaylıyorum.</label>
+        {{ hata('geri_cek') }}
+      </div>
+      <button type="submit" class="dugme dugme-tehlike">Katılımcıyı geri çek</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if is_admin %}
+<section class="bolum yazdirma-yok" aria-labelledby="sil-baslik">
+  <h2 id="sil-baslik">Kalıcı silme</h2>
+  <div class="kart kart-genis tehlike-kutu">
+    <form method="post" action="/panel/katilimci/{{ p.code }}/sil">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <p class="ipucu">Katılımcı, cihazları, oturumları ve bütün denemeleri kalıcı olarak silinir. Bu işlem geri alınamaz.</p>
+      <div class="alan">
+        <label for="onay_kodu">Silmek için katılımcı kodunu yazın</label>
+        <input id="onay_kodu" name="onay_kodu" type="text" autocomplete="off" spellcheck="false"{% if errors.get('sil') %} aria-invalid="true" aria-describedby="sil-hata"{% endif %}>
+        {{ hata('sil') }}
+      </div>
+      <button type="submit" class="dugme dugme-tehlike">{{ p.code }} katılımcısını kalıcı olarak sil</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

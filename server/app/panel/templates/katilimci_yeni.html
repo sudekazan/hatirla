@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% macro hata(alan) %}{% if errors.get(alan) %}<p class="hata-metni" id="{{ alan }}-hata">{{ errors[alan] }}</p>{% endif %}{% endmacro %}
+{% block content %}
+<h1>Yeni katılımcı</h1>
+<div class="kart kart-genis">
+  <p class="ipucu">Katılımcının adı, telefonu ya da kimlik bilgisi istenmez. Sistem bir kod ve bir araştırmacı PIN'i üretir.</p>
+  <form id="katilimci-formu" method="post" action="/panel/katilimci/yeni" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <input type="hidden" name="form_id" value="{{ form_id }}">
+    <div class="form-izgara">
+      <div class="alan">
+        <label for="age">Yaş</label>
+        <input id="age" name="age" type="number" inputmode="numeric" min="18" max="120" required value="{{ values.get('age', '') }}"{% if errors.get('age') %} aria-invalid="true" aria-describedby="age-hata"{% endif %}>
+        {{ hata('age') }}
+      </div>
+      <div class="alan">
+        <label for="sex">Cinsiyet</label>
+        <select id="sex" name="sex" required{% if errors.get('sex') %} aria-invalid="true" aria-describedby="sex-hata"{% endif %}>
+          <option value="">Seçin</option>
+          {% for value, label in SEX_LABELS.items() %}
+          <option value="{{ value }}"{% if values.get('sex') == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        {{ hata('sex') }}
+      </div>
+      <div class="alan">
+        <label for="education_years">Eğitim yılı</label>
+        <input id="education_years" name="education_years" type="number" inputmode="numeric" min="0" max="30" required value="{{ values.get('education_years', '') }}"{% if errors.get('education_years') %} aria-invalid="true" aria-describedby="education_years-hata"{% endif %}>
+        {{ hata('education_years') }}
+      </div>
+      <div class="alan">
+        <label for="group">Grup</label>
+        <select id="group" name="group">
+          {% for value, label in GROUP_LABELS.items() %}
+          <option value="{{ value }}"{% if values.get('group') == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <p class="ipucu">İsteğe bağlı.</p>
+        {{ hata('group') }}
+      </div>
+      <div class="alan">
+        <label for="moca">MoCA puanı</label>
+        <input id="moca" name="moca" type="number" inputmode="numeric" min="0" max="30" value="{{ values.get('moca', '') }}"{% if errors.get('moca') %} aria-invalid="true" aria-describedby="moca-hata"{% endif %}>
+        <p class="ipucu">İsteğe bağlı, 0–30.</p>
+        {{ hata('moca') }}
+      </div>
+    </div>
+    <button type="submit" class="dugme dugme-birincil dar">Katılımcı oluştur</button>
+    <a class="dugme dugme-ikincil" href="/panel/">Vazgeç</a>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% macro hata(alan) %}{% if errors.get(alan) %}<p class="hata-metni" id="{{ alan }}-hata">{{ errors[alan] }}</p>{% endif %}{% endmacro %}
+{% block content %}
+<h1>Kullanıcılar</h1>
+{% if errors.get('genel') %}<p class="uyari" role="alert">{{ errors['genel'] }}</p>{% endif %}
+<section class="bolum">
+  <div class="tablo-kutu">
+  <table class="tablo">
+    <thead>
+      <tr><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col">Durum</th><th scope="col">Oluşturulma</th><th scope="col"><span class="gizli">İşlem</span></th></tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.email }}</td>
+        <td>{{ ROLE_LABELS[u.role] }}</td>
+        <td>{{ "Etkin" if u.is_active else "Kapalı" }}</td>
+        <td>{{ u.created_at | tarih }}</td>
+        <td>
+          {% if u.id != user.id %}
+          <form method="post" action="/panel/kullanicilar/{{ u.id }}/durum">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="active" value="{{ '0' if u.is_active else '1' }}">
+            <button type="submit" class="dugme dugme-ikincil">{{ "Hesabı kapat" if u.is_active else "Hesabı aç" }}</button>
+          </form>
+          {% else %}<span class="ipucu">Siz</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="bolum" aria-labelledby="yeni-kullanici">
+  <h2 id="yeni-kullanici">Yeni kullanıcı</h2>
+  <div class="kart kart-genis">
+    <p class="ipucu">Parolayı kullanıcıya siz iletin; sistem e-posta göndermez.</p>
+    <form method="post" action="/panel/kullanicilar" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="form-izgara">
+        <div class="alan">
+          <label for="email">E-posta</label>
+          <input id="email" name="email" type="email" autocomplete="off" value="{{ values.get('email', '') }}"{% if errors.get('email') %} aria-invalid="true" aria-describedby="email-hata"{% endif %}>
+          {{ hata('email') }}
+        </div>
+        <div class="alan">
+          <label for="role">Rol</label>
+          <select id="role" name="role">
+            {% for value in ("clinician", "admin") %}
+            <option value="{{ value }}"{% if values.get('role') == value %} selected{% endif %}>{{ ROLE_LABELS[value] }}</option>
+            {% endfor %}
+          </select>
+          {{ hata('role') }}
+        </div>
+        <div class="alan">
+          <label for="password">Parola</label>
+          <input id="password" name="password" type="password" autocomplete="new-password"{% if errors.get('password') %} aria-invalid="true" aria-describedby="password-hata"{% endif %}>
+          <p class="ipucu">En az 12 karakter.</p>
+          {{ hata('password') }}
+        </div>
+        <div class="alan">
+          <label for="password2">Parola (tekrar)</label>
+          <input id="password2" name="password2" type="password" autocomplete="new-password"{% if errors.get('password2') %} aria-invalid="true" aria-describedby="password2-hata"{% endif %}>
+          {{ hata('password2') }}
+        </div>
+      </div>
+      <button type="submit" class="dugme dugme-birincil dar">Kullanıcı oluştur</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

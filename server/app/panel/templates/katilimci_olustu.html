@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="kart kart-genis">
+  <div class="teslim">
+    <div class="qr" aria-label="Katılımcı kodunun QR'ı">{{ qr | safe }}</div>
+    <div>
+      <p class="ipucu">Katılımcı kodu</p>
+      <p class="buyuk-kod">{{ participant.code }}</p>
+      <p class="ipucu">Araştırmacı PIN'i</p>
+      <p class="pin">{{ pin }}</p>
+    </div>
+  </div>
+  <p class="uyari" role="alert">Bu PIN bir daha gösterilmeyecek. Yazdırın ya da not edin.</p>
+  <p class="ipucu">Telefonda uygulamayı açın, QR'ı okutun ya da kodu yazın. Araştırmacı menüsüne girmek için PIN gerekir.</p>
+  <p class="ipucu yazdirma-yok">Yazdırmak için tarayıcının yazdır komutunu kullanın (Ctrl+P ya da ⌘P).</p>
+  <p class="yazdirma-yok">
+    <a class="dugme dugme-birincil" href="/panel/katilimci/{{ participant.code }}">Katılımcı sayfasına git</a>
+    <a class="dugme dugme-ikincil" href="/panel/">Katılımcılara dön</a>
+  </p>
+</div>
+{% endblock %}

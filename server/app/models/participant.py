@@ -29,6 +29,7 @@ from app.models.choices import (
 
 if TYPE_CHECKING:
     from app.models.session import StudySession
+    from app.models.user import User
 
 
 class Participant(Base):
@@ -66,7 +67,11 @@ class Participant(Base):
     daily_time: Mapped[time | None] = mapped_column(Time)
     researcher_pin_hash: Mapped[str] = mapped_column(String(255))
     session1_date: Mapped[date | None] = mapped_column(Date)
+    # Paneldeki "yeni katılımcı" formunun tek kullanımlık kimliği. Benzersizdir: aynı form
+    # iki kez (çift tıklama) gönderilirse ikinci kayıt veritabanında reddedilir.
+    creation_form_id: Mapped[str | None] = mapped_column(String(32), unique=True)
 
+    created_by: Mapped["User"] = relationship()
     devices: Mapped[list["Device"]] = relationship(
         back_populates="participant", cascade="all, delete-orphan", passive_deletes=True
     )

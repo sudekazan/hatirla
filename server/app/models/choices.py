@@ -14,6 +14,20 @@ TASKS = (
 )
 PHASES = ("practice", "warmup", "test", "study", "immediate_recall", "delayed_recall")
 PLATFORMS = ("ios", "android")
+AUDIT_ACTIONS = (
+    "create_participant",
+    "update_participant",
+    "revoke_device",
+    "withdraw_participant",
+    "reset_pin",
+    "delete_participant",
+    "create_user",
+    "deactivate_user",
+    "activate_user",
+    "view_report",
+    "download_pdf",
+    "export_csv",
+)
 
 
 def in_check(column: str, values: tuple[str, ...]) -> str:

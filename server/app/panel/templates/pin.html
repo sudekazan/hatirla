@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Yeni araştırmacı PIN'i</h1>
+<div class="kart kart-genis">
+  <p class="ipucu">Katılımcı kodu</p>
+  <p class="buyuk-kod">{{ participant.code }}</p>
+  <p class="ipucu">Araştırmacı PIN'i</p>
+  <p class="pin">{{ pin }}</p>
+  <p class="uyari" role="alert">Bu PIN bir daha gösterilmeyecek. Yazdırın ya da not edin. Telefon yeni PIN'e bir sonraki bağlantıda geçer.</p>
+  <p class="yazdirma-yok"><a class="dugme dugme-birincil" href="/panel/katilimci/{{ participant.code }}">Katılımcı sayfasına dön</a></p>
+</div>
+{% endblock %}
