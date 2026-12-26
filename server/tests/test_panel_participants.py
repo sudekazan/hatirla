@@ -203,5 +203,15 @@ def test_moca_and_group_optional(client, db):
 
 
 def test_qr_svg_encodes_only_code():
-    assert qr_svg("K7M4QX") == segno.make("K7M4QX", error="m").svg_inline(scale=8, border=4)
+    expected = segno.make_qr("K7M4QX", error="m").svg_inline(scale=8, border=4, omitsize=True)
+    assert qr_svg("K7M4QX") == expected
     assert qr_svg("K7M4QX").startswith("<svg")
+
+
+def test_qr_is_a_regular_qr_code_not_micro():
+    # Telefondaki okuyucu yalnızca normal QR'ı (BarcodeFormat.qrCode) okur; Micro QR okunmaz.
+    svg = qr_svg("K7M4QX")
+    m = re.search(r'viewBox="0 0 (\d+) (\d+)"', svg)
+    assert m, "SVG ölçeklenebilmeli (viewBox)"
+    modules = int(m.group(1)) // 8 - 2 * 4
+    assert modules >= 21  # QR sürüm 1 en az 21x21; Micro QR en çok 17x17

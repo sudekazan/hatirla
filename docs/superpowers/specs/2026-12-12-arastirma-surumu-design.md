@@ -712,6 +712,10 @@ Bu maddeler Word dosyasına "değişiklikleri izle" açıkken işlenir.
 
 ## 20. Kararlar ve açık sorular
 
+### Adım 4 güncellemesi (26 Aralık 2026)
+
+Katılımcılarla çalışma yapılmadığı için (Bölüm 2.2) **SUS formu ve `sus_responses` tablosu kapsamdan çıktı.** Bu belgede SUS'tan söz eden yerler (Bölüm 2.1 madde 3, Bölüm 6, Bölüm 11.2, Bölüm 12 madde 5 ve 7) bu notla birlikte okunmalıdır: panelde SUS girişi yoktur, dışa aktarımda SUS dosyası yoktur. Ayrıntılar: [Adım 4 kısa tasarım notu](2026-12-26-adim-4-panel-design.md).
+
 ### Belgeyi yazanın verdiği kararlar (kontrol et)
 1. ~~Alt alan adı~~ → `hatirla.sudenurkazan.com.tr` (Sudenur onayladı)
 2. MIT lisansı

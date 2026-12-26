@@ -2,6 +2,8 @@
 
 Mobil uygulamanın API'si (`/api/v1`) ve hekim paneli (`/panel`) tek bir FastAPI uygulamasıdır. Veriler PostgreSQL 16'da tutulur, şema Alembic göçleriyle yönetilir.
 
+Panel sayfaları: giriş, katılımcı listesi (ana sayfa), yeni katılımcı (kod, QR, PIN), katılımcı sayfası (ayarlar, cihaz iptali, geri çekme, yeni PIN, yöneticiye kalıcı silme) ve kullanıcılar (yalnızca yönetici). Panel işlemleri `audit_log` tablosuna yazılır.
+
 Sunucuya kurulum için: [`deploy/KURULUM.md`](../deploy/KURULUM.md).
 
 ## Geliştirme ortamı
