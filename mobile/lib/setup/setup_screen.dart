@@ -10,6 +10,8 @@ import '../core/screen_awake.dart';
 import '../core/time.dart';
 import '../protocol/protocol.dart';
 import '../rt/rt_clock.dart';
+import '../session/session_flow.dart';
+import 'practice_tour.dart';
 
 /// [now]'dan sonraki ilk 5 dakikanın katı.
 TimeOfDay nextFiveMinutes(DateTime now) {
@@ -23,7 +25,15 @@ String formatHm(TimeOfDay t) =>
 Future<List<double>> _defaultMeasure() =>
     measureFrameIntervals(const Duration(seconds: 2));
 
-/// Oturum 0: araştırmacının yanında bildirim izni, günlük saat ve kalibrasyon.
+TimeOfDay? _parseHm(Object? v) {
+  if (v is! String) return null;
+  final m = RegExp(r'^(\d{2}):(\d{2})$').firstMatch(v);
+  if (m == null) return null;
+  return TimeOfDay(hour: int.parse(m[1]!), minute: int.parse(m[2]!));
+}
+
+/// Oturum 0: araştırmacının yanında bildirim izni, günlük saat, kalibrasyon
+/// ve isteğe bağlı deneme turu.
 class SetupScreen extends StatefulWidget {
   const SetupScreen({
     super.key,
@@ -31,6 +41,7 @@ class SetupScreen extends StatefulWidget {
     required this.cues,
     required this.rt,
     required this.requestNotifications,
+    required this.practiceTasks,
     this.measure = _defaultMeasure,
     this.keepScreenOn = keepScreenOnWithWakelock,
   });
@@ -40,6 +51,9 @@ class SetupScreen extends StatefulWidget {
   final RtClock rt;
   final Future<bool> Function() requestNotifications;
   final Future<List<double>> Function() measure;
+
+  /// Deneme turunun görevleri; her tur için yeniden üretilir.
+  final List<TaskStep> Function() practiceTasks;
 
   /// Kurulum ve kalibrasyon boyunca ekran kapanmaz.
   final Future<void> Function(bool on) keepScreenOn;
@@ -55,12 +69,52 @@ class _SetupScreenState extends State<SetupScreen> {
   bool _restarted = false;
   bool _busy = false;
 
+  /// Kalibrasyondan sonraki deneme turu menüsü.
+  bool _menu = false;
+  bool _touring = false;
+  bool _toured = false;
+  bool _finishing = false;
+  int _usedRuns = 0;
+
   AppController get app => widget.app;
 
   @override
   void initState() {
     super.initState();
     widget.keepScreenOn(true);
+    final state = app.state;
+    if (state is ResumeSession && state.index == 0) _resume(state.id);
+  }
+
+  /// Oturum 0'a dönüldü: kalibrasyon bitmişse doğrudan menü açılır.
+  Future<void> _resume(String id) async {
+    await app.sessions.closeOpenRuns(id, now: clock.now().toUtc());
+    final p = await app.sessions.progress(id);
+    if (!p.finishedTasks.contains('calibration')) return;
+    final payload = await app.sessions.uploadPayload(id);
+    final saved = _parseHm(payload['daily_time']);
+    if (!mounted) return;
+    setState(() {
+      _sessionId = id;
+      if (saved != null) _time = saved;
+    });
+    await _enterMenu();
+  }
+
+  Future<void> _enterMenu() async {
+    final attempts = await app.sessions.taskAttempts(_sessionId!);
+    if (!mounted) return;
+    setState(() {
+      _usedRuns = attempts.values.fold<int>(0, (a, b) => a + b);
+      _toured = attempts.keys.any((k) => k != 'calibration');
+      _touring = false;
+      _menu = true;
+    });
+  }
+
+  void _startTour() {
+    if (!canStartPracticeTour(_usedRuns)) return;
+    setState(() => _touring = true);
   }
 
   @override
@@ -110,6 +164,8 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _finish() async {
+    if (_finishing) return;
+    _finishing = true;
     final dailyTime = formatHm(_time);
     await app.sessions.finishSession(
       _sessionId!,
@@ -127,6 +183,21 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   Widget build(BuildContext context) {
     final id = _sessionId;
+    if (id != null && _touring) {
+      return Scaffold(
+        body: SafeArea(
+          child: PracticeTour(
+            store: app.sessions,
+            sessionId: id,
+            tasks: widget.practiceTasks(),
+            cues: widget.cues,
+            rt: widget.rt,
+            onDone: _enterMenu,
+          ),
+        ),
+      );
+    }
+    if (id != null && _menu) return _practiceMenu();
     if (id != null) {
       return CalibrationScreen(
         store: app.sessions,
@@ -135,7 +206,7 @@ class _SetupScreenState extends State<SetupScreen> {
         rt: widget.rt,
         measure: widget.measure,
         restarted: _restarted,
-        onDone: _finish,
+        onDone: _enterMenu,
       );
     }
     const big = TextStyle(fontSize: 20);
@@ -193,6 +264,57 @@ class _SetupScreenState extends State<SetupScreen> {
                   key: const Key('calibrate'),
                   onPressed: _calibrate,
                   child: const Text('Kalibrasyonu başlat', style: big),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _practiceMenu() {
+    const big = TextStyle(fontSize: 20);
+    final canStart = canStartPracticeTour(_usedRuns);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Kurulum (oturum 0)')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                '4. Deneme turu: telefonu katılımcıya verin.',
+                style: big,
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 72,
+                child: FilledButton(
+                  key: const Key('practice-start'),
+                  onPressed: canStart ? _startTour : null,
+                  child: Text(
+                    _toured ? 'Deneme turunu tekrarla' : 'Deneme turunu başlat',
+                    style: big,
+                  ),
+                ),
+              ),
+              if (!canStart) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'Deneme turu için yer kalmadı.',
+                  key: Key('practice-full'),
+                  style: big,
+                ),
+              ],
+              const SizedBox(height: 32),
+              SizedBox(
+                height: 72,
+                child: OutlinedButton(
+                  key: const Key('setup-finish'),
+                  onPressed: _finish,
+                  child: const Text('Kurulumu bitir', style: big),
                 ),
               ),
             ],

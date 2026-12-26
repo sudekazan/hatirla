@@ -23,6 +23,7 @@ import 'enroll/enroll_screen.dart';
 import 'net/api_client.dart';
 import 'notifications/reminder_scheduler.dart';
 import 'session/home_screen.dart';
+import 'session/session_flow.dart' show practiceSession;
 import 'session/session_screen.dart';
 import 'session/simple_screens.dart';
 import 'setup/setup_screen.dart';
@@ -94,6 +95,7 @@ Future<void> main() async {
                 cues: cues,
                 rt: rt,
                 requestNotifications: reminders.requestPermission,
+                practiceTasks: () => dailyTasks(stimuli, practiceSession),
               ),
               AppScreen.home => HomeScreen(
                 state: app.state,
