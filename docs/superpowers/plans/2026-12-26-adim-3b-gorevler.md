@@ -160,7 +160,7 @@ mobile/
 
 ---
 
-### Görev 1: Alıştırma tonları ve yeni sesler
+### Task 1 (Görev 1): Alıştırma tonları ve yeni sesler
 
 **Dosyalar:**
 - Oluştur: `server/tools/generate_tones.py`, `server/tests/test_generate_tones.py`, `mobile/assets/audio/tone_correct.wav`, `mobile/assets/audio/tone_wrong.wav`, karar 10'daki 10 sesin yer tutucu WAV'ları
@@ -182,7 +182,7 @@ mobile/
 - [ ] **Adım 4: Çalıştır, geçtiğini gör.** Sunucu testleri (önce `service postgresql start`) ve `flutter analyze && flutter test`.
 - [ ] **Adım 5: Commit.** `Mobil: alistirma tonlari ve 3b sesleri`
 
-### Görev 2: Uyaran modelleri ve nesne görselleri
+### Task 2 (Görev 2): Uyaran modelleri ve nesne görselleri
 
 **Dosyalar:**
 - Oluştur: `mobile/assets/objects/*.png` (12), `mobile/assets/objects/LICENSE`, `mobile/assets/objects/SOURCES.md`, `mobile/lib/tasks/object_images.dart`
@@ -209,7 +209,7 @@ mobile/
 - [ ] **Adım 5: Görselleri göster.** 12 görseli adlarıyla tek bir resimde birleştir (kapsayıcının geçici klasöründe, repoya girmez) ve Sudenur'a gönder. Onay beklemeden sonraki göreve geç; itiraz gelirse yalnızca PNG değişir.
 - [ ] **Adım 6: Commit.** `Mobil: nesne-konum ve uzamsal dizi uyaran modelleri, Noto Emoji gorselleri`
 
-### Görev 3: Ortak giriş ekranı, el gösterimi ve iki düğmeli görevlerde alıştırma
+### Task 3 (Görev 3): Ortak giriş ekranı, el gösterimi ve iki düğmeli görevlerde alıştırma
 
 **Dosyalar:**
 - Oluştur: `mobile/lib/tasks/task_intro.dart`, `mobile/lib/tasks/hand_demo.dart`
@@ -246,7 +246,7 @@ mobile/
 - [ ] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`. 3a'nın mevcut görev testleri ses sırasına bağlıysa ve giriş sesi artık `TaskIntro`'dan çalıyorsa, testin beklediği sıra değişmemeli; değişiyorsa sebebini ledger'a yaz.
 - [ ] **Adım 5: Commit.** `Mobil: ortak giris ekrani, el gosterimi, iki dugmeli gorevlerde alistirma`
 
-### Görev 4: Uzamsal dizi görevi
+### Task 4 (Görev 4): Uzamsal dizi görevi
 
 **Dosyalar:**
 - Oluştur: `mobile/lib/tasks/spatial_span_task.dart`
@@ -278,7 +278,7 @@ mobile/
 - [ ] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`.
 - [ ] **Adım 5: Commit.** `Mobil: uzamsal dizi gorevi`
 
-### Görev 5: Nesne–konum görevi
+### Task 5 (Görev 5): Nesne–konum görevi
 
 **Dosyalar:**
 - Oluştur: `mobile/lib/tasks/object_location_task.dart`
@@ -310,7 +310,7 @@ mobile/
 - [ ] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`.
 - [ ] **Adım 5: Commit.** `Mobil: nesne-konum gorevi`
 
-### Görev 6: Günlük sıra, oturum 15 ve tam oturum örneği
+### Task 6 (Görev 6): Günlük sıra, oturum 15 ve tam oturum örneği
 
 **Dosyalar:**
 - Değiştir: `mobile/lib/tasks/daily_tasks.dart`, `server/tests/test_mobile_contract.py`
@@ -331,7 +331,7 @@ mobile/
 - [ ] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test` ve sunucu testleri.
 - [ ] **Adım 5: Commit.** `Mobil: tam gunluk sira ve oturum 15`
 
-### Görev 7: Kurulumda deneme turu
+### Task 7 (Görev 7): Kurulumda deneme turu
 
 **Dosyalar:**
 - Oluştur: `mobile/lib/setup/practice_tour.dart`
@@ -362,7 +362,7 @@ mobile/
 - [ ] **Adım 4: Çalıştır, geçtiğini gör.** `flutter analyze && flutter test`.
 - [ ] **Adım 5: Commit.** `Mobil: kurulumda deneme turu`
 
-### Görev 8: Ekranlardan geçen 14 günlük test
+### Task 8 (Görev 8): Ekranlardan geçen 14 günlük test
 
 **Dosyalar:**
 - Oluştur: `mobile/test/support/task_driver.dart`, `mobile/test/integration/fourteen_days_screens_test.dart`
@@ -389,7 +389,7 @@ mobile/
 - [ ] **Adım 3: Tam çalıştırma.** `flutter analyze && flutter test`. Beklenen: hepsi geçer.
 - [ ] **Adım 4: Commit.** `Mobil: ekranlardan gecen 14 gunluk test`
 
-### Görev 9: Telefonlarda deneme ve sesler (Sudenur ile)
+### Task 9 (Görev 9): Telefonlarda deneme ve sesler (Sudenur ile)
 
 **Dosyalar:**
 - Değiştir: `mobile/assets/audio/*.wav` (Piper çıktıları), `README.md` (durum tablosu, "sessiz yer tutucu" cümlesi)
