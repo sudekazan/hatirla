@@ -1,6 +1,6 @@
 """Katılımcılar ve cihazları."""
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -130,3 +130,63 @@ def get_visible(db: Session, user: User, raw_code: str) -> Participant | None:
 def progress_of(p: Participant, today: date) -> ParticipantProgress:
     facts = [SessionFact(s.session_index, s.local_date, s.completed) for s in p.sessions]
     return compute_progress(facts, status=p.status, session1_date=p.session1_date, today=today)
+
+
+# --- Panel işlemleri. Her biri denetim kaydını eylemle aynı işlemde yazar ve commit eder. ---
+
+
+def update_settings(
+    db: Session,
+    p: Participant,
+    *,
+    by: User,
+    daily_time: time | None,
+    group: str,
+    moca_total: int | None,
+) -> None:
+    """Günlük saat (None ise değişmez), grup ve MoCA (None ise silinir)."""
+    _check_range("MoCA puanı", moca_total, 0, 30)
+    if group not in GROUPS:
+        raise ValueError(f"Geçersiz grup: {group}")
+    if daily_time is not None:
+        p.daily_time = daily_time
+    p.group = group
+    p.moca_total = moca_total
+    log_action(db, user=by, action="update_participant", participant=p)
+    db.commit()
+
+
+def withdraw(db: Session, p: Participant, *, by: User) -> None:
+    """Katılımcıyı geri çeker. Cihaz iptal edilmez: telefon /me'de durumu görür."""
+    p.status = "withdrawn"
+    log_action(db, user=by, action="withdraw_participant", participant=p)
+    db.commit()
+
+
+def reset_pin(db: Session, p: Participant, *, by: User) -> str:
+    """Yeni araştırmacı PIN'i; eskisi geçersiz olur. Düz PIN yalnızca döndürülür."""
+    pin = new_pin()
+    p.researcher_pin_hash = hash_pin(pin)
+    log_action(db, user=by, action="reset_pin", participant=p)
+    db.commit()
+    return pin
+
+
+def revoke_device(db: Session, p: Participant, *, by: User, now: datetime) -> bool:
+    device = active_device(db, p)
+    if device is None:
+        return False
+    device.revoked_at = now
+    log_action(db, user=by, action="revoke_device", participant=p)
+    db.commit()
+    return True
+
+
+def delete_participant(db: Session, p: Participant, *, by: User) -> str:
+    """Katılımcıyı ve bütün verisini kalıcı olarak siler; silinen kodu döner."""
+    code = p.code
+    log_action(db, user=by, action="delete_participant", participant=p)
+    db.flush()
+    db.delete(p)
+    db.commit()
+    return code

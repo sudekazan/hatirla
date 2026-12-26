@@ -1,18 +1,32 @@
 """Panel: katılımcı sayfaları."""
 
+import re
 import secrets
+from datetime import UTC, datetime, time
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import User
+from app.models import Participant, User
 from app.models.choices import GROUPS, SEXES
 from app.panel.auth import check_csrf, current_user
-from app.panel.common import flash, render
+from app.panel.common import device_local_time, flash, render
 from app.panel.qr import qr_svg
-from app.services.participants import create_participant, progress_of, visible_participants
+from app.security import normalize_code
+from app.services.participants import (
+    active_device,
+    create_participant,
+    delete_participant,
+    get_visible,
+    progress_of,
+    reset_pin,
+    revoke_device,
+    update_settings,
+    visible_participants,
+    withdraw,
+)
 from app.services.progress import panel_today
 
 router = APIRouter()
@@ -127,3 +141,170 @@ def new_participant_submit(
         {"participant": participant, "pin": pin, "qr": qr_svg(participant.code), "title": "Katılımcı oluşturuldu"},
     )
     return no_store(response)
+
+
+# --- Katılımcı sayfası ---
+
+NOT_FOUND = "Katılımcı bulunamadı."
+WITHDRAWN_BLOCKED = "Geri çekilen katılımcıda bu işlem yapılamaz."
+_HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+
+
+def _visible_or_404(db: Session, user: User, code: str) -> Participant:
+    participant = get_visible(db, user, code)
+    if participant is None:
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    return participant
+
+
+def _page(
+    request: Request,
+    user: User,
+    db: Session,
+    p: Participant,
+    *,
+    errors: dict | None = None,
+    values: dict | None = None,
+    status: int = 200,
+):
+    sessions = sorted(p.sessions, key=lambda s: s.session_index)
+    rows = [(s, device_local_time(s.started_at, s.tz_offset_minutes)) for s in sessions]
+    return render(
+        request,
+        user,
+        "katilimci.html",
+        {
+            "p": p,
+            "device": active_device(db, p),
+            "session_rows": rows,
+            "errors": errors or {},
+            "values": values or {},
+        },
+        status=status,
+    )
+
+
+def _to_page(p: Participant) -> RedirectResponse:
+    return RedirectResponse(f"/panel/katilimci/{p.code}", status_code=303)
+
+
+@router.get("/katilimci/{code}", response_class=HTMLResponse)
+def participant_page(
+    request: Request, code: str, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
+    return _page(request, user, db, _visible_or_404(db, user, code))
+
+
+@router.post("/katilimci/{code}/ayarlar", response_class=HTMLResponse)
+def participant_settings(
+    request: Request,
+    code: str,
+    token: str = Form("", alias="csrf_token"),
+    daily_time: str = Form(""),
+    group: str = Form("bilinmiyor"),
+    moca: str = Form(""),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    check_csrf(request, token)
+    p = _visible_or_404(db, user, code)
+    values = {"daily_time": daily_time, "group": group, "moca": moca}
+    if p.status == "withdrawn":
+        return _page(request, user, db, p, errors={"genel": WITHDRAWN_BLOCKED}, status=400)
+    errors: dict[str, str] = {}
+    new_time = None
+    if daily_time.strip():
+        m = _HHMM.match(daily_time.strip())
+        if m is None:
+            errors["daily_time"] = "Saat SS:DD biçiminde olmalı."
+        else:
+            new_time = time(int(m.group(1)), int(m.group(2)))
+    moca_v, err = _parse_int(moca, "MoCA puanı", required=False)
+    if err:
+        errors["moca"] = err
+    if group not in GROUPS:
+        errors["group"] = "Grup seçin."
+    if not errors:
+        try:
+            update_settings(db, p, by=user, daily_time=new_time, group=group, moca_total=moca_v)
+        except ValueError as exc:
+            db.rollback()
+            errors["moca"] = str(exc)
+    if errors:
+        db.refresh(p)
+        return _page(request, user, db, p, errors=errors, values=values, status=400)
+    flash(request, "Ayarlar kaydedildi.")
+    return _to_page(p)
+
+
+@router.post("/katilimci/{code}/cihaz-iptal")
+def participant_revoke_device(
+    request: Request,
+    code: str,
+    token: str = Form("", alias="csrf_token"),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    check_csrf(request, token)
+    p = _visible_or_404(db, user, code)
+    if revoke_device(db, p, by=user, now=datetime.now(UTC)):
+        flash(request, "Cihaz iptal edildi. Telefon bu kodla yeniden kurulabilir.")
+    else:
+        flash(request, "Etkin cihaz yok.")
+    return _to_page(p)
+
+
+@router.post("/katilimci/{code}/geri-cek", response_class=HTMLResponse)
+def participant_withdraw(
+    request: Request,
+    code: str,
+    token: str = Form("", alias="csrf_token"),
+    onay: str = Form(""),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    check_csrf(request, token)
+    p = _visible_or_404(db, user, code)
+    if p.status == "withdrawn":
+        return _page(request, user, db, p, errors={"genel": WITHDRAWN_BLOCKED}, status=400)
+    if onay != "1":
+        return _page(
+            request, user, db, p, errors={"geri_cek": "Geri çekmek için kutuyu işaretleyip onaylayın."}, status=400
+        )
+    withdraw(db, p, by=user)
+    flash(request, "Katılımcı geri çekildi.")
+    return _to_page(p)
+
+
+@router.post("/katilimci/{code}/pin", response_class=HTMLResponse)
+def participant_new_pin(
+    request: Request,
+    code: str,
+    token: str = Form("", alias="csrf_token"),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    check_csrf(request, token)
+    p = _visible_or_404(db, user, code)
+    pin = reset_pin(db, p, by=user)
+    return no_store(render(request, user, "pin.html", {"participant": p, "pin": pin}))
+
+
+@router.post("/katilimci/{code}/sil", response_class=HTMLResponse)
+def participant_delete(
+    request: Request,
+    code: str,
+    token: str = Form("", alias="csrf_token"),
+    onay_kodu: str = Form(""),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    check_csrf(request, token)
+    p = _visible_or_404(db, user, code)
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Bu sayfa yalnızca yöneticiler içindir.")
+    if normalize_code(onay_kodu) != p.code:
+        return _page(request, user, db, p, errors={"sil": "Kod eşleşmedi; hiçbir şey silinmedi."}, status=400)
+    deleted = delete_participant(db, p, by=user)
+    flash(request, f"{deleted} kalıcı olarak silindi.")
+    return RedirectResponse("/panel/", status_code=303)
