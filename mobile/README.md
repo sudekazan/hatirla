@@ -96,8 +96,10 @@ sonra değil, bir sonraki günün oturumundan önce değiştirmek daha iyidir.
 
 ## Sesli yönergeler
 
-`assets/audio/` klasöründeki `.wav` dosyaları şimdilik sessiz yer tutuculardır.
-Yönerge metinleri `assets/audio/metinler.tr.txt` dosyasındadır. Gerçek sesleri
+`assets/audio/` klasöründeki konuşma sesleri Piper ile `tr_TR-dfki-medium` sesiyle
+üretilmiştir (lisansı: `assets/audio/LISANS.md`). `tone_correct.wav` ve
+`tone_wrong.wav` konuşma değil, alıştırma tonlarıdır; `server/tools/generate_tones.py`
+üretir. Yönerge metinleri `assets/audio/metinler.tr.txt` dosyasındadır. Gerçek sesleri
 Piper (internetsiz çalışan, açık lisanslı bir metinden sese aracı) ile üretmek için:
 
 1. Piper'ı kurun: `pip install piper-tts`
