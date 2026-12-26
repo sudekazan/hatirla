@@ -58,4 +58,53 @@ void main() {
     expect(s.flanker, isNull);
     expect((s.raw['tasks']! as Map)['choice_rt'], isNotNull);
   });
+
+  group('3b sets', () {
+    late StimulusLibrary lib;
+    setUpAll(() async => lib = await StimulusLibrary.load(rootBundle));
+
+    test('parses object location of session 2', () {
+      final o = lib.session(2).objectLocation!;
+      expect(o.setId, 'v1-s02-object_location');
+      expect(o.pairs, hasLength(8));
+      expect((o.rows, o.cols), (4, 4));
+      expect(o.studyOrder, hasLength(8));
+      expect(o.immediateOrder, hasLength(8));
+      expect(o.delayedOrder, hasLength(8));
+      expect(o.cellOf('teapot'), 1);
+      expect(() => o.cellOf('apple'), throwsArgumentError);
+    });
+
+    test('session 1 has no delayed order', () {
+      expect(lib.session(1).objectLocation!.delayedOrder, isNull);
+      expect(lib.session(1).objectLocation!.studyOrder, hasLength(8));
+    });
+
+    test('session 15 has only delayed order', () {
+      final o = lib.session(15).objectLocation!;
+      expect(o.studyOrder, isNull);
+      expect(o.immediateOrder, isNull);
+      expect(o.delayedOrder, hasLength(8));
+    });
+
+    test('parses spatial span of session 0', () {
+      final s = lib.session(0).spatialSpan!;
+      expect(s.setId, 'v1-s00-spatial_span');
+      expect(s.layout, hasLength(9));
+      expect(s.layout.first, const Offset(0.15, 0.10));
+      expect(s.sequences, [
+        [8, 7],
+        [6, 8],
+        [1, 7, 3],
+      ]);
+      expect(lib.session(2).spatialSpan!.sequences, hasLength(16));
+    });
+
+    test('session 15 has no other tasks', () {
+      final s = lib.session(15);
+      expect(s.flanker, isNull);
+      expect(s.choiceRt, isNull);
+      expect(s.spatialSpan, isNull);
+    });
+  });
 }
