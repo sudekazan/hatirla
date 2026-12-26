@@ -12,3 +12,13 @@ calib_done	Teşekkürler.
 contact_researcher	Lütfen araştırmacıyla iletişime geçin.
 choice_intro	Daire hangi taraftaysa, o taraftaki düğmeye hızlıca dokunun.
 flanker_intro	Ortadaki ok hangi yönü gösteriyorsa, o taraftaki düğmeye hızlıca dokunun.
+object_intro	Önce nesnelerin yerlerini hatırlayıp dokunun. Sonra nesneleri yeniden izleyin ve yerlerine dokunun.
+object_final	Nesnelerin yerlerini hatırlayın ve her nesnenin yerine dokunun.
+object_study	Nesnelerin yerlerine dikkatle bakın.
+object_recall	Şimdi nesnenin yerine dokunun.
+span_intro	Yanan kareleri izleyin. Sonra aynı sırayla dokunun.
+span_your_turn	Şimdi siz.
+object_long	Izgarada nesneler birer birer kendi yerlerinde görünecek. Her nesnenin yerini aklınızda tutun. Sonra nesne ekranın üstünde görünecek; onun yerine dokunun. Emin değilseniz tahmin edin.
+flanker_long	Ekranda beş ok göreceksiniz. Yalnızca ortadaki oka bakın. Ortadaki ok sola bakıyorsa soldaki düğmeye, sağa bakıyorsa sağdaki düğmeye dokunun. Yandaki oklar başka yöne bakabilir, onlara aldırmayın. Hızlı ve doğru dokunun.
+choice_long	Ekranda bir daire belirecek. Daire soldaysa soldaki düğmeye, sağdaysa sağdaki düğmeye dokunun. Olabildiğince hızlı dokunun.
+span_long	Ekranda dokuz kare var. Bazı kareler sırayla yanacak. "Şimdi siz" sesini duyunca aynı karelere aynı sırayla dokunun. Diziler giderek uzayacak.

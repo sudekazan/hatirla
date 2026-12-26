@@ -42,4 +42,7 @@ def test_repo_texts_parse():
     texts = read_texts(REPO / "mobile/assets/audio/metinler.tr.txt")
     assert "home_start" in texts
     wavs = {p.stem for p in (REPO / "mobile/assets/audio").glob("*.wav")}
-    assert wavs == set(texts)
+    # Alıştırma tonları konuşma değildir, metinleri yoktur (generate_tones.py).
+    tones = {"tone_correct", "tone_wrong"}
+    assert tones <= wavs
+    assert wavs - tones == set(texts)

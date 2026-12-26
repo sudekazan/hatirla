@@ -5,13 +5,21 @@ import 'cues.dart';
 abstract interface class CuePlayer {
   Future<void> play(Cue cue);
   Future<void> stop();
+
+  /// Alıştırma tonu; konuşmayı kesmez.
+  Future<void> playTone(Tone tone);
 }
 
 /// Uygulamadaki ses dosyalarını çalar; yeni ses öncekini keser.
 class AssetCuePlayer implements CuePlayer {
-  AssetCuePlayer([AudioPlayer? player]) : _player = player ?? AudioPlayer();
+  AssetCuePlayer([AudioPlayer? player, AudioPlayer? tonePlayer])
+    : _player = player ?? AudioPlayer(),
+      _tonePlayer = tonePlayer ?? AudioPlayer();
 
   final AudioPlayer _player;
+
+  /// Tonlar ayrı oynatıcıda çalar, konuşmayı kesmez.
+  final AudioPlayer _tonePlayer;
 
   @override
   Future<void> play(Cue cue) async {
@@ -21,11 +29,18 @@ class AssetCuePlayer implements CuePlayer {
 
   @override
   Future<void> stop() => _player.stop();
+
+  @override
+  Future<void> playTone(Tone tone) async {
+    await _tonePlayer.stop();
+    await _tonePlayer.play(AssetSource(tone.assetPath));
+  }
 }
 
 /// Testler için: çalınan sesleri sırayla kaydeder.
 class RecordingCuePlayer implements CuePlayer {
   final List<Cue> played = [];
+  final List<Tone> tones = [];
   int stops = 0;
 
   @override
@@ -33,4 +48,7 @@ class RecordingCuePlayer implements CuePlayer {
 
   @override
   Future<void> stop() async => stops++;
+
+  @override
+  Future<void> playTone(Tone tone) async => tones.add(tone);
 }
