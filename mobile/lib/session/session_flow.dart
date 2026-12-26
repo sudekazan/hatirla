@@ -18,6 +18,7 @@ class TaskStepContext {
     required this.rt,
     required this.priorAttempts,
     required this.done,
+    this.allowRestart = true,
   });
 
   final SessionStore store;
@@ -33,7 +34,19 @@ class TaskStepContext {
 
   /// Görev bitince çağrılır; oturum sıradaki adıma geçer.
   final VoidCallback done;
+
+  /// `false` ise kesilen görev baştan başlatılmaz, bırakılır (deneme turunda
+  /// oturumun görev kaydı sınırını aşmamak için).
+  final bool allowRestart;
 }
+
+/// Kurulum oturumu: görevler alıştırma kipindedir.
+const int practiceSession = 0;
+
+bool isPracticeSession(int sessionIndex) => sessionIndex == practiceSession;
+
+/// Oturum 0 ve 1'de uzun yönerge ve el gösterimi (tasarım Bölüm 7.2).
+bool usesLongIntro(int sessionIndex) => sessionIndex <= 1;
 
 /// Oturumdaki bir görev (Adım 3'teki dört görev bunu uygular).
 abstract class TaskStep {

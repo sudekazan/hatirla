@@ -82,6 +82,9 @@ class SyncSummary {
 /// Bir görev bir oturumda en fazla bu kadar başlatılır (ilk deneme + bir kez baştan).
 const int maxTaskAttempts = 2;
 
+/// Bir oturumda en fazla bu kadar görev kaydı olabilir (sunucudaki `MAX_TASK_RUNS`).
+const int maxTaskRunsPerSession = 12;
+
 class SessionProgress {
   const SessionProgress({
     this.sleep,

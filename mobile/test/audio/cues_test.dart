@@ -28,14 +28,28 @@ void main() {
   test('new 3b cues exist', () {
     expect(
       [
-        Cue.objectIntro, Cue.objectFinal, Cue.objectStudy, Cue.objectRecall,
-        Cue.spanIntro, Cue.spanYourTurn, Cue.objectLong, Cue.flankerLong,
-        Cue.choiceLong, Cue.spanLong,
+        Cue.objectIntro,
+        Cue.objectFinal,
+        Cue.objectStudy,
+        Cue.objectRecall,
+        Cue.spanIntro,
+        Cue.spanYourTurn,
+        Cue.objectLong,
+        Cue.flankerLong,
+        Cue.choiceLong,
+        Cue.spanLong,
       ].map((c) => c.id),
       [
-        'object_intro', 'object_final', 'object_study', 'object_recall',
-        'span_intro', 'span_your_turn', 'object_long', 'flanker_long',
-        'choice_long', 'span_long',
+        'object_intro',
+        'object_final',
+        'object_study',
+        'object_recall',
+        'span_intro',
+        'span_your_turn',
+        'object_long',
+        'flanker_long',
+        'choice_long',
+        'span_long',
       ],
     );
   });

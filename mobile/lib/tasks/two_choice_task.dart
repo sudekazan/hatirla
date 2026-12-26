@@ -10,7 +10,9 @@ import '../data/models.dart';
 import '../data/session_store.dart';
 import '../rt/rt_clock.dart';
 import '../stimuli/stimuli.dart';
+import 'hand_demo.dart';
 import 'response_pad.dart';
+import 'task_intro.dart';
 
 /// Uyaran çıktıktan sonra yanıt için en uzun süre (tasarım Bölüm 8.2, 8.3).
 const int responseTimeoutMs = 3000;
@@ -132,6 +134,9 @@ class TwoChoiceTaskView extends StatefulWidget {
     required this.onDone,
     this.interruptions,
     this.showTrialNumber = false,
+    this.feedback = false,
+    this.allowRestart = true,
+    this.demo,
   });
 
   final List<TwoChoiceTrial> warmup;
@@ -152,6 +157,15 @@ class TwoChoiceTaskView extends StatefulWidget {
 
   /// Zamanlama denemesinde deneme numarası köşede büyük yazılır.
   final bool showTrialNumber;
+
+  /// Alıştırma: her yanıtta ve zaman aşımında doğru/yanlış tonu çalar.
+  final bool feedback;
+
+  /// `false` ise kesintide görev baştan başlatılmaz.
+  final bool allowRestart;
+
+  /// Verilirse giriş ekranında el gösterimi oynar (oturum 0 ve 1).
+  final List<DemoStep>? demo;
 
   @override
   State<TwoChoiceTaskView> createState() => _TwoChoiceTaskViewState();
@@ -180,7 +194,6 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
   void initState() {
     super.initState();
     widget.interruptions?.addListener(_onInterrupted);
-    widget.cues.play(widget.intro);
   }
 
   @override
@@ -250,6 +263,7 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
     _responded = true;
     _timeout?.cancel();
     final t = _all[_trial];
+    _tone(side == t.correct);
     _record(
       TrialRecord(
         index: _trial,
@@ -279,6 +293,7 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
     if (!mounted || _responded || onset == null) return;
     _responded = true;
     final t = _all[_trial];
+    _tone(false);
     _record(
       TrialRecord(
         index: _trial,
@@ -291,6 +306,12 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
     );
     setState(() => _stimulus = false);
     _afterTrial();
+  }
+
+  void _tone(bool correct) {
+    if (widget.feedback) {
+      unawaited(widget.cues.playTone(correct ? Tone.correct : Tone.wrong));
+    }
   }
 
   String _phaseOf(int i) =>
@@ -336,7 +357,7 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
     await _writes;
     await _sink.endRun(interrupted: true);
     if (!mounted) return;
-    if (_attempts >= maxTaskAttempts) {
+    if (_attempts >= maxTaskAttempts || !widget.allowRestart) {
       widget.onDone();
       return;
     }
@@ -345,10 +366,12 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
 
   @override
   Widget build(BuildContext context) => switch (_stage) {
-    _Stage.intro => _Intro(
+    _Stage.intro => TaskIntro(
       icon: widget.introIcon,
-      onReplay: () => widget.cues.play(widget.intro),
+      cue: widget.intro,
+      cues: widget.cues,
       onStart: _start,
+      demo: widget.demo,
     ),
     _Stage.running || _Stage.done => Column(
       children: [
@@ -397,54 +420,33 @@ class _TwoChoiceTaskViewState extends State<TwoChoiceTaskView> {
   }
 }
 
-/// Görev giriş ekranı: simge, tekrar dinle ve büyük Başla düğmesi.
-class _Intro extends StatelessWidget {
-  const _Intro({
-    required this.icon,
-    required this.onReplay,
-    required this.onStart,
-  });
-
-  final IconData icon;
-  final VoidCallback onReplay;
-  final VoidCallback onStart;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
+/// El gösterimi için iki düğmeli görevin küçük ekranı: üstte [stimulus],
+/// altta iki düğme; [pressed] tarafı vurgulanır.
+Widget demoPadScene(Widget stimulus, {Side? pressed}) => Builder(
+  builder: (context) {
+    final c = Theme.of(context).colorScheme;
+    Widget pad(Side s) => Expanded(
+      child: Container(
+        height: 56,
+        margin: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: pressed == s ? c.primary : c.primaryContainer,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          s == Side.left ? Icons.arrow_back : Icons.arrow_forward,
+          color: pressed == s ? c.onPrimary : c.onPrimaryContainer,
+        ),
+      ),
+    );
+    return Column(
       children: [
-        Icon(icon, size: 120, color: Theme.of(context).colorScheme.onSurface),
-        const SizedBox(height: 24),
-        SizedBox(
-          width: 72,
-          height: 72,
-          child: IconButton.outlined(
-            key: const Key('task-replay'),
-            onPressed: onReplay,
-            icon: const Icon(
-              Icons.volume_up,
-              size: 40,
-              semanticLabel: 'Tekrar dinle',
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        SizedBox(
-          width: 160,
-          height: 160,
-          child: FilledButton(
-            key: const Key('task-start'),
-            onPressed: onStart,
-            style: FilledButton.styleFrom(shape: const CircleBorder()),
-            child: const Icon(
-              Icons.play_arrow_rounded,
-              size: 110,
-              semanticLabel: 'Başla',
-            ),
-          ),
-        ),
+        Expanded(child: Center(child: stimulus)),
+        Row(children: [pad(Side.left), pad(Side.right)]),
       ],
-    ),
-  );
-}
+    );
+  },
+);
+
+/// Elin düğmenin üstündeki konumu (gösterim alanında).
+Alignment demoPadAt(Side s) => Alignment(s == Side.left ? -0.5 : 0.5, 0.9);

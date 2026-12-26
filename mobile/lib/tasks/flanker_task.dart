@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../audio/cues.dart';
 import '../session/session_flow.dart';
 import '../stimuli/stimuli.dart';
+import 'hand_demo.dart';
 import 'two_choice_task.dart';
 
 const String flankerTask = 'flanker';
@@ -61,6 +62,46 @@ Widget flankerStimulus(TwoChoiceTrial t) => LayoutBuilder(
   },
 );
 
+Widget _demoArrows({required bool highlight}) => Builder(
+  builder: (context) {
+    final color = Theme.of(context).colorScheme.onSurface;
+    const dirs = [Side.right, Side.right, Side.left, Side.right, Side.right];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 5; i++)
+          Container(
+            decoration: i == 2 && highlight
+                ? BoxDecoration(border: Border.all(color: color, width: 3))
+                : null,
+            child: Icon(_arrow(dirs[i]), size: 36, color: color),
+          ),
+      ],
+    );
+  },
+);
+
+/// El gösterimi: `→ → ← → →`; el ortadaki oka gider, ok vurgulanır, sonra
+/// el sol düğmeye dokunur.
+List<DemoStep> flankerDemo() => [
+  DemoStep(
+    scene: demoPadScene(_demoArrows(highlight: false)),
+    hand: const Alignment(0, 0.5),
+    duration: const Duration(milliseconds: 1200),
+  ),
+  DemoStep(
+    scene: demoPadScene(_demoArrows(highlight: true)),
+    hand: const Alignment(0, 0.05),
+    duration: const Duration(milliseconds: 1800),
+  ),
+  DemoStep(
+    scene: demoPadScene(_demoArrows(highlight: true), pressed: Side.left),
+    hand: demoPadAt(Side.left),
+    press: true,
+    duration: const Duration(milliseconds: 1500),
+  ),
+];
+
 /// Oklu dikkat görevi: ortadaki ok hangi yönü gösteriyorsa o taraftaki düğme.
 class FlankerTask implements TaskStep {
   FlankerTask(this.set, {this.sinkFor});
@@ -76,24 +117,31 @@ class FlankerTask implements TaskStep {
   String get task => flankerTask;
 
   @override
-  Widget build(TaskStepContext ctx) => TwoChoiceTaskView(
-    key: const ValueKey(flankerTask),
-    warmup: flankerTrials(set.warmup),
-    trials: flankerTrials(set.trials),
-    warmupPhase: 'warmup',
-    trialPhase: 'test',
-    stimulus: flankerStimulus,
-    sink:
-        sinkFor?.call(ctx) ??
-        StoreTrialSink(ctx.store, ctx.sessionId, flankerTask, set.setId),
-    rt: ctx.rt,
-    cues: ctx.cues,
-    intro: Cue.flankerIntro,
-    introIcon: Icons.compare_arrows,
-    priorAttempts: ctx.priorAttempts,
-    onDone: ctx.done,
-    interruptions: _interruptions,
-  );
+  Widget build(TaskStepContext ctx) {
+    final practice = isPracticeSession(ctx.sessionIndex);
+    final long = usesLongIntro(ctx.sessionIndex);
+    return TwoChoiceTaskView(
+      key: const ValueKey(flankerTask),
+      warmup: flankerTrials(set.warmup),
+      trials: flankerTrials(set.trials),
+      warmupPhase: practice ? 'practice' : 'warmup',
+      trialPhase: practice ? 'practice' : 'test',
+      feedback: practice,
+      allowRestart: ctx.allowRestart,
+      demo: long ? flankerDemo() : null,
+      stimulus: flankerStimulus,
+      sink:
+          sinkFor?.call(ctx) ??
+          StoreTrialSink(ctx.store, ctx.sessionId, flankerTask, set.setId),
+      rt: ctx.rt,
+      cues: ctx.cues,
+      intro: long ? Cue.flankerLong : Cue.flankerIntro,
+      introIcon: Icons.compare_arrows,
+      priorAttempts: ctx.priorAttempts,
+      onDone: ctx.done,
+      interruptions: _interruptions,
+    );
+  }
 
   @override
   void onInterrupted() => _interruptions.value++;

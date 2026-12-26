@@ -50,9 +50,14 @@ class Harness {
   int done = 0;
 }
 
-Future<Harness> open(WidgetTester t) async {
+Future<Harness> open(
+  WidgetTester t, {
+  int session = 3,
+  bool allowRestart = true,
+  FlankerSet set = smallSet,
+}) async {
   final sink = MemoryTrialSink();
-  final task = FlankerTask(smallSet, sinkFor: (_) => sink);
+  final task = FlankerTask(set, sinkFor: (_) => sink);
   final h = Harness(task, sink, ManualRtClock(), RecordingCuePlayer());
   final store = SessionStore(await real(t, openTestDb));
   await t.pumpWidget(
@@ -63,7 +68,8 @@ Future<Harness> open(WidgetTester t) async {
             TaskStepContext(
               store: store,
               sessionId: 'x',
-              sessionIndex: 3,
+              sessionIndex: session,
+              allowRestart: allowRestart,
               cues: h.cues,
               rt: h.rt,
               priorAttempts: 0,
@@ -288,8 +294,77 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('face-2')));
       await t.pumpAndSettle();
-      expect(cues.played.last, Cue.flankerIntro);
+      // Oturum 1: uzun yönerge (3b).
+      expect(cues.played.last, Cue.flankerLong);
       expect(find.byKey(const Key('task-start')), findsOneWidget);
+    });
+  });
+
+  group('3b practice and long intro', () {
+    const practiceSet = FlankerSet(
+      setId: 'v1-s00-flanker',
+      warmup: [],
+      trials: [
+        FlankerTrial(target: Side.left, congruent: true, itiMs: 600),
+        FlankerTrial(target: Side.right, congruent: false, itiMs: 600),
+        FlankerTrial(target: Side.left, congruent: false, itiMs: 600),
+      ],
+    );
+
+    testWidgets('session 0 records practice phase and plays tones', (t) async {
+      phone(t);
+      final h = await open(t, session: 0, set: practiceSet);
+      await start(t);
+      await show(t, h, 500);
+      await press(t, h, Side.left, 900);
+      expect(h.cues.tones, [Tone.correct]);
+      await t.pump(const Duration(milliseconds: 600));
+      await show(t, h, 2000);
+      await press(t, h, Side.left, 2400);
+      expect(h.cues.tones, [Tone.correct, Tone.wrong]);
+      await t.pump(const Duration(milliseconds: 600));
+      await show(t, h, 4000);
+      await t.pump(const Duration(milliseconds: 3000));
+      expect(h.cues.tones, [Tone.correct, Tone.wrong, Tone.wrong]);
+      await t.pump(const Duration(milliseconds: 600));
+      await t.pump();
+      expect(h.done, 1);
+      final tr = h.sink.runs.single.trials;
+      expect(tr.map((x) => x.phase), everyElement('practice'));
+      expect(tr.last.timedOut, isTrue);
+    });
+
+    testWidgets('test trials play no tone', (t) async {
+      phone(t);
+      final h = await open(t);
+      await start(t);
+      await show(t, h, 500);
+      await press(t, h, Side.right, 900);
+      expect(h.sink.runs.single.trials.single.correct, isFalse);
+      expect(h.cues.tones, isEmpty);
+    });
+
+    testWidgets('sessions 0 and 1 use long intro', (t) async {
+      phone(t);
+      var h = await open(t, session: 1);
+      expect(h.cues.played, [Cue.flankerLong]);
+      expect(find.byKey(const Key('hand-demo')), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      h = await open(t, session: 2);
+      expect(h.cues.played, [Cue.flankerIntro]);
+      expect(find.byKey(const Key('hand-demo')), findsNothing);
+    });
+
+    testWidgets('no restart when not allowed', (t) async {
+      phone(t);
+      final h = await open(t, allowRestart: false);
+      await start(t);
+      await show(t, h, 500);
+      h.task.onInterrupted();
+      await t.pump();
+      expect(h.sink.runs.single.interrupted, isTrue);
+      expect(h.done, 1);
+      expect(h.sink.runs, hasLength(1));
     });
   });
 }
