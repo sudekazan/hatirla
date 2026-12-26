@@ -7,6 +7,10 @@ import 'package:hatirla/core/local_date.dart';
 import 'package:hatirla/protocol/protocol.dart';
 import 'package:hatirla/session/session_flow.dart';
 import 'package:hatirla/session/session_screen.dart';
+import 'package:hatirla/stimuli/stimuli.dart';
+import 'package:hatirla/tasks/daily_tasks.dart';
+import 'package:hatirla/tasks/object_location_task.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app_env.dart';
@@ -452,6 +456,66 @@ void main() {
       expect(find.bySemanticsLabel('Teşekkürler'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await t.pump(const Duration(seconds: 10));
+    });
+  });
+
+  testWidgets('session 15 runs delayed recall then all done', (t) async {
+    phone(t);
+    final now = DateTime(2027, 1, 6, 9, 40);
+    await withClock(Clock.fixed(now), () async {
+      final e = await readyIn(t, now);
+      final lib = await real(t, () => StimulusLibrary.load(rootBundle));
+      final set = lib.session(15).objectLocation!;
+      final p = RecordingCuePlayer();
+      await t.pumpWidget(
+        HatirlaApp(
+          home: SessionScreen(
+            app: e.app,
+            rt: ManualRtClock(),
+            start: const StartSession(closingSession, 1),
+            cues: p,
+            keepScreenOn: (_) async {},
+            tasksFor: (i) => dailyTasks(lib, i),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      // Ön soru yok: doğrudan nesne-konum girişi.
+      expect(find.byKey(const Key('face-4')), findsNothing);
+      expect(p.played.first, Cue.objectFinal);
+      await t.tap(find.byKey(const Key('task-start')));
+      await t.pump();
+      await t.pump(objectPartLeadIn);
+      await t.pump();
+      for (var i = 0; i < 8; i++) {
+        final prompt = find.byKey(const Key('object-prompt'));
+        final name =
+            (t.widget<KeyedSubtree>(prompt).child.key! as ValueKey<String>)
+                .value;
+        await t.tapAt(
+          t.getCenter(find.byKey(Key('object-cell-${set.cellOf(name)}'))),
+        );
+        await t.pump();
+        await t.pump(const Duration(milliseconds: objectCellLitMs));
+        await t.pump(const Duration(milliseconds: objectRecallGapMs));
+        await t.pump();
+      }
+      await t.pumpAndSettle();
+      expect(p.played.last, Cue.allDone);
+      final rec = (await real(
+        t,
+        e.sessions.records,
+      )).firstWhere((r) => r.index == closingSession);
+      final payload = await real(t, () => e.sessions.uploadPayload(rec.id));
+      expect(payload['completed'], isTrue);
+      final runs = payload['task_runs']! as List;
+      expect(runs, hasLength(1));
+      final run = runs.single as Map;
+      expect(run['task'], 'object_location');
+      expect(
+        (run['trials'] as List).map((x) => (x as Map)['phase']),
+        everyElement('delayed_recall'),
+      );
     });
   });
 }

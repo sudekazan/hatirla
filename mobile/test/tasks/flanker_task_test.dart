@@ -247,14 +247,13 @@ void main() {
     );
   });
 
-  testWidgets('session runs flanker before choice rt', (t) async {
+  testWidgets('session starts with object location (3b order)', (t) async {
     phone(t);
     final now = DateTime(2027, 1, 6, 9, 40);
     await withClock(Clock.fixed(now), () async {
       final lib = await real(t, () => StimulusLibrary.load(rootBundle));
-      expect(dailyTasks(lib, 3).map((x) => x.task), ['flanker', 'choice_rt']);
-      expect(dailyTasks(lib, 0), isEmpty);
-      expect(dailyTasks(lib, 15), isEmpty);
+      // Görev listeleri test/tasks/daily_tasks_test.dart'tadır.
+      expect(dailyTasks(lib, 3).first.task, 'object_location');
 
       final e = await real(t, () async {
         final e = await AppEnv.create();
@@ -294,8 +293,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('face-2')));
       await t.pumpAndSettle();
-      // Oturum 1: uzun yönerge (3b).
-      expect(cues.played.last, Cue.flankerLong);
+      // 3b sırası: önce nesne–konum; oturum 1'de uzun yönerge.
+      expect(cues.played.last, Cue.objectLong);
       expect(find.byKey(const Key('task-start')), findsOneWidget);
     });
   });

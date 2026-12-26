@@ -245,6 +245,164 @@ Future<Map<String, Object?>> buildDailyFixtureSession() async {
   return s.uploadPayload(id);
 }
 
+/// test/fixtures/session_upload_full_v1.json ile aynı tam günlük oturumu kurar:
+/// nesne–konum (üç bölüm), oklu dikkat, seçimli tepki, uzamsal dizi.
+Future<Map<String, Object?>> buildFullFixtureSession() async {
+  final s = SessionStore(await openTestDb());
+  final id = await s.startSession(
+    index: 4,
+    localDate: LocalDate(2027, 1, 9),
+    startedAt: DateTime.utc(2027, 1, 9, 7),
+    tzOffsetMinutes: 180,
+    gapDays: 1,
+    appVersion: '0.1.0+1',
+    idOverride: '3f1c9b2a-7d4e-4c8f-a1b2-c3d4e5f6a7b8',
+  );
+  await s.setAnswers(id, sleep: 4, fatigue: 2);
+  final ol = await s.startTaskRun(
+    id,
+    task: 'object_location',
+    setId: 'v1-s04-object_location',
+    startedAt: DateTime.utc(2027, 1, 9, 7, 1),
+  );
+  await s.addTrial(
+    ol,
+    const TrialRecord(
+      index: 0,
+      phase: 'delayed_recall',
+      stimulus: {'object': 'teapot', 'cell': 1},
+      response: {'cell': 1},
+      correct: true,
+      onsetMs: 3010.5,
+      responseMs: 4820.25,
+      rtMs: 1809.75,
+      rawEventMs: 4823.5,
+    ),
+  );
+  await s.addTrial(
+    ol,
+    const TrialRecord(
+      index: 1,
+      phase: 'delayed_recall',
+      stimulus: {'object': 'cup', 'cell': 8},
+      correct: false,
+      onsetMs: 5420.0,
+      timedOut: true,
+    ),
+  );
+  await s.addTrial(
+    ol,
+    const TrialRecord(
+      index: 2,
+      phase: 'study',
+      stimulus: {'object': 'cup', 'cell': 8},
+      onsetMs: 28110.75,
+    ),
+  );
+  await s.addTrial(
+    ol,
+    const TrialRecord(
+      index: 3,
+      phase: 'immediate_recall',
+      stimulus: {'object': 'cup', 'cell': 8},
+      response: {'cell': 4},
+      correct: false,
+      onsetMs: 34020.0,
+      responseMs: 35100.5,
+      rtMs: 1080.5,
+      rawEventMs: 35103.0,
+    ),
+  );
+  await s.endTaskRun(ol, endedAt: DateTime.utc(2027, 1, 9, 7, 2, 30));
+  final fl = await s.startTaskRun(
+    id,
+    task: 'flanker',
+    setId: 'v1-s04-flanker',
+    startedAt: DateTime.utc(2027, 1, 9, 7, 3),
+  );
+  await s.addTrial(
+    fl,
+    answered(
+      0,
+      'warmup',
+      {'target': 'left', 'congruent': true, 'iti_ms': 800},
+      'left',
+      correct: true,
+      onset: 4210.5,
+      rt: 498.75,
+    ),
+  );
+  await s.endTaskRun(fl, endedAt: DateTime.utc(2027, 1, 9, 7, 4));
+  final cr = await s.startTaskRun(
+    id,
+    task: 'choice_rt',
+    setId: 'v1-s04-choice_rt',
+    startedAt: DateTime.utc(2027, 1, 9, 7, 4),
+  );
+  await s.addTrial(
+    cr,
+    answered(
+      0,
+      'test',
+      {'side': 'right', 'wait_ms': 1040},
+      'right',
+      correct: true,
+      onset: 2120.0,
+      rt: 351.0,
+    ),
+  );
+  await s.endTaskRun(cr, endedAt: DateTime.utc(2027, 1, 9, 7, 5));
+  final sp = await s.startTaskRun(
+    id,
+    task: 'spatial_span',
+    setId: 'v1-s04-spatial_span',
+    startedAt: DateTime.utc(2027, 1, 9, 7, 5),
+  );
+  await s.addTrial(
+    sp,
+    const TrialRecord(
+      index: 0,
+      phase: 'test',
+      stimulus: {
+        'sequence': [0, 1],
+        'length': 2,
+      },
+      response: {
+        'taps': [0, 1],
+      },
+      correct: true,
+      onsetMs: 5000.0,
+      responseMs: 5900.5,
+      rtMs: 900.5,
+    ),
+  );
+  await s.addTrial(
+    sp,
+    const TrialRecord(
+      index: 1,
+      phase: 'test',
+      stimulus: {
+        'sequence': [3, 6],
+        'length': 2,
+      },
+      response: {
+        'taps': [3],
+      },
+      correct: false,
+      onsetMs: 9000.0,
+      timedOut: true,
+    ),
+  );
+  await s.endTaskRun(sp, endedAt: DateTime.utc(2027, 1, 9, 7, 6));
+  await s.setAnswers(id, alone: true);
+  await s.finishSession(
+    id,
+    endedAt: DateTime.utc(2027, 1, 9, 7, 7),
+    completed: true,
+  );
+  return s.uploadPayload(id);
+}
+
 /// `HATIRLA_WRITE_FIXTURES=1 flutter test ...` örnek dosyayı yeniden yazar.
 void checkFixture(Map<String, Object?> payload, String path) {
   final f = File(path);
@@ -285,6 +443,13 @@ void main() {
     checkFixture(
       await buildDailyFixtureSession(),
       'test/fixtures/session_upload_daily_v1.json',
+    );
+  });
+
+  test('full daily payload matches fixture', () async {
+    checkFixture(
+      await buildFullFixtureSession(),
+      'test/fixtures/session_upload_full_v1.json',
     );
   });
 

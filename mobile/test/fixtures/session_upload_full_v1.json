@@ -1,0 +1,201 @@
+{
+  "id": "3f1c9b2a-7d4e-4c8f-a1b2-c3d4e5f6a7b8",
+  "session_index": 4,
+  "local_date": "2027-01-09",
+  "started_at": "2027-01-09T07:00:00.000Z",
+  "ended_at": "2027-01-09T07:07:00.000Z",
+  "tz_offset_minutes": 180,
+  "gap_days": 1,
+  "sleep": 4,
+  "fatigue": 2,
+  "alone": true,
+  "completed": true,
+  "stimulus_version": "v1",
+  "app_version": "0.1.0+1",
+  "task_runs": [
+    {
+      "task": "object_location",
+      "set_id": "v1-s04-object_location",
+      "started_at": "2027-01-09T07:01:00.000Z",
+      "ended_at": "2027-01-09T07:02:30.000Z",
+      "interrupted": false,
+      "restarted": false,
+      "trials": [
+        {
+          "index": 0,
+          "phase": "delayed_recall",
+          "stimulus": {
+            "object": "teapot",
+            "cell": 1
+          },
+          "response": {
+            "cell": 1
+          },
+          "correct": true,
+          "onset_ms": 3010.5,
+          "response_ms": 4820.25,
+          "rt_ms": 1809.75,
+          "raw_event_ms": 4823.5,
+          "timed_out": false
+        },
+        {
+          "index": 1,
+          "phase": "delayed_recall",
+          "stimulus": {
+            "object": "cup",
+            "cell": 8
+          },
+          "response": null,
+          "correct": false,
+          "onset_ms": 5420.0,
+          "response_ms": null,
+          "rt_ms": null,
+          "raw_event_ms": null,
+          "timed_out": true
+        },
+        {
+          "index": 2,
+          "phase": "study",
+          "stimulus": {
+            "object": "cup",
+            "cell": 8
+          },
+          "response": null,
+          "correct": null,
+          "onset_ms": 28110.75,
+          "response_ms": null,
+          "rt_ms": null,
+          "raw_event_ms": null,
+          "timed_out": false
+        },
+        {
+          "index": 3,
+          "phase": "immediate_recall",
+          "stimulus": {
+            "object": "cup",
+            "cell": 8
+          },
+          "response": {
+            "cell": 4
+          },
+          "correct": false,
+          "onset_ms": 34020.0,
+          "response_ms": 35100.5,
+          "rt_ms": 1080.5,
+          "raw_event_ms": 35103.0,
+          "timed_out": false
+        }
+      ]
+    },
+    {
+      "task": "flanker",
+      "set_id": "v1-s04-flanker",
+      "started_at": "2027-01-09T07:03:00.000Z",
+      "ended_at": "2027-01-09T07:04:00.000Z",
+      "interrupted": false,
+      "restarted": false,
+      "trials": [
+        {
+          "index": 0,
+          "phase": "warmup",
+          "stimulus": {
+            "target": "left",
+            "congruent": true,
+            "iti_ms": 800
+          },
+          "response": {
+            "side": "left"
+          },
+          "correct": true,
+          "onset_ms": 4210.5,
+          "response_ms": 4709.25,
+          "rt_ms": 498.75,
+          "raw_event_ms": 4712.5,
+          "timed_out": false
+        }
+      ]
+    },
+    {
+      "task": "choice_rt",
+      "set_id": "v1-s04-choice_rt",
+      "started_at": "2027-01-09T07:04:00.000Z",
+      "ended_at": "2027-01-09T07:05:00.000Z",
+      "interrupted": false,
+      "restarted": false,
+      "trials": [
+        {
+          "index": 0,
+          "phase": "test",
+          "stimulus": {
+            "side": "right",
+            "wait_ms": 1040
+          },
+          "response": {
+            "side": "right"
+          },
+          "correct": true,
+          "onset_ms": 2120.0,
+          "response_ms": 2471.0,
+          "rt_ms": 351.0,
+          "raw_event_ms": 2474.25,
+          "timed_out": false
+        }
+      ]
+    },
+    {
+      "task": "spatial_span",
+      "set_id": "v1-s04-spatial_span",
+      "started_at": "2027-01-09T07:05:00.000Z",
+      "ended_at": "2027-01-09T07:06:00.000Z",
+      "interrupted": false,
+      "restarted": false,
+      "trials": [
+        {
+          "index": 0,
+          "phase": "test",
+          "stimulus": {
+            "sequence": [
+              0,
+              1
+            ],
+            "length": 2
+          },
+          "response": {
+            "taps": [
+              0,
+              1
+            ]
+          },
+          "correct": true,
+          "onset_ms": 5000.0,
+          "response_ms": 5900.5,
+          "rt_ms": 900.5,
+          "raw_event_ms": null,
+          "timed_out": false
+        },
+        {
+          "index": 1,
+          "phase": "test",
+          "stimulus": {
+            "sequence": [
+              3,
+              6
+            ],
+            "length": 2
+          },
+          "response": {
+            "taps": [
+              3
+            ]
+          },
+          "correct": false,
+          "onset_ms": 9000.0,
+          "response_ms": null,
+          "rt_ms": null,
+          "raw_event_ms": null,
+          "timed_out": true
+        }
+      ]
+    }
+  ]
+}
