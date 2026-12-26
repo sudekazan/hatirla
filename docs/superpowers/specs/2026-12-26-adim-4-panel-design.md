@@ -2,7 +2,7 @@
 
 **Tarih:** 26 Aralık 2026
 **Dayandığı belge:** [Araştırma sürümü tasarım belgesi](2026-12-12-arastirma-surumu-design.md) (Bölüm 2.1, 6, 8, 11.2, 12, 13, 14)
-**Onay:** Sudenur, 26 Aralık 2026 ("devam et"; aşağıdaki **(kontrol et)** maddeleri için ayrıca bakılacak)
+**Onay:** Sudenur, 26 Aralık 2026 (yaklaşım: "devam et"; not: "Taslak uygun")
 
 Bu not yalnızca bu konuşmada eklenen ya da değişen kararları yazar. Sayfaların listesi, rapor şablonu, erişim kuralları ve ölçümlerin tanımı ana belgededir (Bölüm 8 ve 12); burada tekrarlanmaz.
 
