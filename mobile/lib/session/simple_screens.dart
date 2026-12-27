@@ -34,12 +34,16 @@ class _CueScreenState extends State<_CueScreen> {
       child: Stack(
         children: [
           Center(
-            child: GestureDetector(
-              onTap: () => widget.cues.play(widget.cue),
-              child: Icon(
-                widget.icon,
-                size: 200,
-                color: Theme.of(context).colorScheme.primary,
+            child: Semantics(
+              button: true,
+              child: GestureDetector(
+                onTap: () => widget.cues.play(widget.cue),
+                child: Icon(
+                  widget.icon,
+                  size: 200,
+                  color: Theme.of(context).colorScheme.primary,
+                  semanticLabel: 'Tekrar dinle',
+                ),
               ),
             ),
           ),
