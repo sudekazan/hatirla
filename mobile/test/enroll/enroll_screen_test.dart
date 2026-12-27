@@ -35,6 +35,24 @@ void main() {
     expect(enrolled, isFalse);
   });
 
+  testWidgets('shows where the privacy text is', (tester) async {
+    phone(tester);
+    final e = await tester.runAsync(AppEnv.create);
+    await tester.pumpWidget(
+      HatirlaApp(
+        home: EnrollScreen(
+          controller: e!.enroller,
+          onEnrolled: () {},
+          scannerBuilder: (_) => const SizedBox(),
+        ),
+      ),
+    );
+    expect(
+      find.text('Gizlilik metni: hatirla.sudenurkazan.com.tr/gizlilik'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('scanned code enrolls', (tester) async {
     final e = await tester.runAsync(AppEnv.create);
     var enrolled = false;

@@ -728,6 +728,15 @@ Bölüm 13'teki analizler [Adım 5a planındaki](../plans/2026-12-27-adim-5a-ana
 - **Simüle grupların özellikleri varsayımdır**, literatürden ya da hastalardan gelmez.
 - **İstatistik kitaplıkları sunucu imajına girmez**; analiz komutları geliştirme bilgisayarında çalışır (`server/README.md`).
 
+### Adım 5b güncellemesi (27 Aralık 2026)
+
+Ayrıntılar [Adım 5b planındadır](../plans/2026-12-27-adim-5b-dogrulama.md). Bu belgeden ayrılan noktalar:
+
+- **Dağıtım yalnızca testtir:** TestFlight dahili test ve Play dahili test. Herkese açık yayın yoktur.
+- **Yalnızca telefon:** iPad desteği kapatıldı; ölçümler tablette denenmedi.
+- **Herkese açık gizlilik sayfası** (`/gizlilik`) eklendi. Metni, toplanan alanlarla testte karşılaştırılır.
+- **Bölüm 14'teki şifreli disk ve gece yedeği sunucuda kurulu değildir.** Katılımcı verisi toplanmadığı için ertelendi; gizlilik sayfası bunları vaat etmez. Gerçek veri toplanacaksa önce bunlar kurulur.
+
 ### Belgeyi yazanın verdiği kararlar (kontrol et)
 1. ~~Alt alan adı~~ → `hatirla.sudenurkazan.com.tr` (Sudenur onayladı)
 2. MIT lisansı

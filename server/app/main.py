@@ -19,7 +19,7 @@ from app.api import router as api_router
 from app.config import Settings, get_settings
 from app.db import make_engine
 from app.panel import router as panel_router
-from app.panel.auth import LoginRequired, current_user
+from app.panel.auth import LoginRequired, current_user, templates
 from app.panel.common import render
 from app.ratelimit import SlidingWindowLimiter
 
@@ -107,6 +107,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/", include_in_schema=False)
     def root() -> RedirectResponse:
         return RedirectResponse("/panel/", status_code=303)
+
+    # Mağazaların istediği herkese açık sayfa. Metin, kodun topladığı alanlarla birlikte
+    # güncellenir (tests/test_privacy_page.py).
+    @app.api_route("/gizlilik", methods=["GET", "HEAD"], include_in_schema=False)
+    def privacy(request: Request):
+        return templates.TemplateResponse(request, "gizlilik.html")
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:

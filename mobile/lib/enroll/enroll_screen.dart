@@ -112,6 +112,12 @@ class _EnrollScreenState extends State<EnrollScreen> {
                       : const Text('Kaydet', style: TextStyle(fontSize: 22)),
                 ),
               ),
+              const SizedBox(height: 16),
+              const Text(
+                'Gizlilik metni: hatirla.sudenurkazan.com.tr/gizlilik',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16),
+              ),
             ],
           ),
         ),
