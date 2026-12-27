@@ -19,7 +19,6 @@ from app.services.sessions import store_session
 from tools.generate_stimuli import generate
 
 DEMO_DEVICE_MODEL = "Örnek telefon (simüle)"
-DAILY_TIME = {p.name: time(p.start_hour, 0) for p in DEMO_PROFILES}
 
 
 def create_demo_participant(db: Session, profile: Profile, stimuli: dict[int, dict], *, by: User, last_date: date) -> Participant:
@@ -38,7 +37,7 @@ def create_demo_participant(db: Session, profile: Profile, stimuli: dict[int, di
         is_demo=True,
     )
     participant.created_at = enrolled_at
-    participant.daily_time = DAILY_TIME[profile.name]
+    participant.daily_time = time(profile.start_hour, 0)
     device = Device(
         participant_id=participant.id,
         token_hash=hash_token(new_device_token()),  # anahtar saklanmaz; kimse kullanamaz

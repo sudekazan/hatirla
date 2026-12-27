@@ -66,6 +66,14 @@ class Profile:
     cuts: Mapping[tuple[int, str], int] = field(default_factory=dict)  # (oturum, görev) → kesilme
     helped: frozenset[int] = frozenset()  # "tek başına" sorusuna Hayır denen oturumlar
     incomplete: frozenset[int] = frozenset()  # son görevden önce bırakılan oturumlar
+    last_session: int = CLOSING  # katılımcı daha önce bıraktıysa yaptığı son oturum
+    states: Mapping[int, tuple[int, int]] = field(default_factory=dict)  # oturum → (uyku, yorgunluk)
+    state_p: float = 0.0  # (uyku − yorgunluk) puanı başına nesne–konumda doğru olasılığı
+    state_rt_ms: float = 0.0  # aynı puan başına tepki süresinin kısalması
+
+    def state(self, session: int) -> int:
+        sleep, fatigue = self.states.get(session, (0, 0))
+        return sleep - fatigue
 
 
 DEMO_PROFILES = (
@@ -206,10 +214,10 @@ class _Simulator:
             if self.rng.random() < self.p.timeout_p:
                 self._time_out(trial, RESPONSE_TIMEOUT_MS)
             else:
-                extra = 0.0
+                extra = -self.p.state_rt_ms * self.p.state(session)
                 if "congruent" in stimulus:
                     half = self.p.incongruent_extra_ms / 2
-                    extra = -half if stimulus["congruent"] else half
+                    extra += -half if stimulus["congruent"] else half
                 correct = self.rng.random() < self.p.accuracy
                 side = target if correct else OTHER_SIDE[target]
                 self._answer(trial, self._rt(model, extra), {"side": side}, correct)
@@ -217,10 +225,11 @@ class _Simulator:
             out.append(trial)
         return out
 
-    def _learned(self, ends: tuple[float, float], step: int) -> float:
-        """Öğrenme eğrisi: başta hızlı, sonra yavaşlayan artış; step 0–13."""
+    def _learned(self, ends: tuple[float, float], step: int, session: int) -> float:
+        """Öğrenme eğrisi: başta hızlı, sonra yavaşlayan artış (step 0–13); o günün durumu eklenir."""
         t = min(max(step, 0), 13) / 13
-        return ends[0] + (ends[1] - ends[0]) * (1 - math.exp(-2 * t)) / (1 - math.exp(-2))
+        p = ends[0] + (ends[1] - ends[0]) * (1 - math.exp(-2 * t)) / (1 - math.exp(-2))
+        return min(max(p + self.p.state_p * self.p.state(session), 0.0), 1.0)
 
     def _object_location(self, stimulus_set: dict, session: int) -> list[dict]:
         practice = session == 0
@@ -248,14 +257,14 @@ class _Simulator:
                     self._answer(trial, max(rt, 600), {"cell": cell}, correct)
                 self.clock.wait(RECALL_GAP_MS)
 
-        recall("delayed_recall", stimulus_set["delayed_recall_order"], self._learned(self.p.delayed_p, session - 2))
+        recall("delayed_recall", stimulus_set["delayed_recall_order"], self._learned(self.p.delayed_p, session - 2, session))
         for obj in stimulus_set["study_order"] or []:
             new_trial("study", obj)
             self.clock.wait(STUDY_MS + STUDY_GAP_MS)
         recall(
             "immediate_recall",
             stimulus_set["immediate_recall_order"],
-            0.9 if practice else self._learned(self.p.immediate_p, session - 1),
+            0.9 if practice else self._learned(self.p.immediate_p, session - 1, session),
         )
         return out
 
@@ -368,16 +377,22 @@ class _Simulator:
         for task, stimulus_set in tasks if completed else tasks[:-1]:
             runs += self._task_runs(task, stimulus_set, index)
         self.clock.wait(5000)
+        session_id = str(uuid.UUID(int=self.rng.getrandbits(128), version=4))
+        sleep = fatigue = None
+        if index in self.p.states and daily:
+            sleep, fatigue = self.p.states[index]
+        elif daily:
+            sleep, fatigue = self.rng.choice(self.p.sleep), self.rng.choice(self.p.fatigue)
         return {
-            "id": str(uuid.UUID(int=self.rng.getrandbits(128), version=4)),
+            "id": session_id,
             "session_index": index,
             "local_date": day.isoformat(),
             "started_at": started_at.isoformat(),
             "ended_at": self.clock.wall() if completed else None,
             "tz_offset_minutes": TZ_OFFSET_MINUTES,
             "gap_days": gap_days,
-            "sleep": self.rng.choice(self.p.sleep) if daily else None,
-            "fatigue": self.rng.choice(self.p.fatigue) if daily else None,
+            "sleep": sleep,
+            "fatigue": fatigue,
             "alone": index not in self.p.helped if daily and completed else None,
             "completed": completed,
             "stimulus_version": STIMULUS_VERSION,
@@ -388,12 +403,12 @@ class _Simulator:
 
 
 def simulate_sessions(profile: Profile, stimuli: dict[int, dict], *, last_date: date) -> list[dict]:
-    """Oturum 0–15'in gövdeleri; oturum 15 `last_date` günündedir. Aynı girdi aynı sonucu verir."""
-    gaps = {i: 1 + profile.missed_days.get(i, 0) for i in range(1, CLOSING + 1)}
+    """Oturumların gövdeleri; son oturum `last_date` günündedir. Aynı girdi aynı sonucu verir."""
+    gaps = {i: 1 + profile.missed_days.get(i, 0) for i in range(1, profile.last_session + 1)}
     simulator = _Simulator(profile)
     out = []
     day = last_date - timedelta(days=sum(gaps.values()))
-    for index in range(CLOSING + 1):
+    for index in range(profile.last_session + 1):
         day += timedelta(days=gaps.get(index, 0))
         out.append(simulator.session(index, stimuli[index], day, gaps.get(index)))
     return out
