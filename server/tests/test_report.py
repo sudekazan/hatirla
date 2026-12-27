@@ -9,7 +9,7 @@ from app.models import AuditLog
 from app.panel.common import format_number, format_percent
 from app.services.report import load_for_report, to_session_rows
 from tests.factories import add_device, add_participant, add_session, add_user, trial_payload
-from tests.panel_helpers import login_as
+from tests.panel_helpers import csrf_from, login_as
 from tests.report_helpers import (
     DEMO_LABEL,
     SECTIONS,
@@ -206,3 +206,97 @@ def test_first_and_last_dates(client, db):
     assert days[-1] - days[0] == timedelta(days=13)
     text = visible_text(client.get(f"/panel/katilimci/{p.code}/rapor").text)
     assert f"{days[0]:%d.%m.%Y} – {days[-1]:%d.%m.%Y}" in text
+
+
+# --- Son incelemede bulunan durumlar ---
+
+
+def _span_trial(index: int, stimulus: dict) -> dict:
+    return {**trial_payload(index), "stimulus": stimulus, "response": {"taps": [1, 2]}, "correct": True}
+
+
+@pytest.mark.parametrize(
+    "runs",
+    [
+        [{**choice_run([_span_trial(0, s)]), "task": "spatial_span"}]
+        for s in ({"sequence": [1, 2]}, {"length": None}, {"length": "üç"}, {"length": True}, {})
+    ]
+    + [
+        [choice_run([{**trial_payload(1), "rt_ms": 1e200}, {**trial_payload(3), "rt_ms": rt}])]
+        for rt in (1e200, 1e308, 450.0)
+    ],
+)
+def test_odd_upload_does_not_break_outputs(client, db, runs):
+    p = add_participant(db, login_as(client, db, role="admin"))
+    upload(db, add_device(db, p), 1, runs)
+    page = client.get(URL)
+    assert page.status_code == 200
+    assert not re.search(r"\b(nan|none|inf)\b", visible_text(page.text), re.I)
+    assert client.get(f"{URL}.pdf").status_code == 200
+    export = client.post("/panel/disa-aktar", data={"csrf_token": csrf_from(client.get("/panel/disa-aktar").text)})
+    assert export.status_code == 200
+
+
+def _context_cells(html: str) -> list[str]:
+    context = html[html.index("Oturumların koşulları") :]
+    return re.findall(r"<td[^>]*>\s*(.*?)\s*</td>", context[: context.index("</table>")])
+
+
+def test_unfinished_run_counts_as_interrupted(client, db):
+    """Uygulama görev ortasında kapatılırsa kayıt açık kalır: bitişi yok, kesildi işareti de yok."""
+    p = add_participant(db, login_as(client, db))
+    open_run = {**choice_run([trial_payload(0)]), "ended_at": None}
+    upload(db, add_device(db, p), 1, [open_run], completed=False, ended_at=None)
+    html = client.get(URL).text
+    cells = _context_cells(html)
+    assert cells[0] == "1 (yarım)" and cells[6] == "1"
+    assert "Kesilen görev kaydı: 1" in visible_text(html)
+    load_for_report(db, [p])
+    assert participant_metrics(to_session_rows(p)).sessions[0].interrupted_runs == 1
+
+
+CALIBRATION = {
+    "refresh_rate_hz": 120.0,
+    "frame_interval_mean_ms": 8.33,
+    "frame_interval_sd_ms": 0.2,
+    "frame_interval_max_ms": 9.0,
+    "frames_measured": 240,
+}
+
+
+def test_calibration_of_previous_phone_is_named(client, db):
+    p = add_participant(db, login_as(client, db))
+    old = add_device(db, p, revoked=True)
+    old.model = "Eski telefon"
+    new = add_device(db, p)
+    new.model = "Yeni telefon"
+    db.commit()
+    upload(db, old, 0, calibration=CALIBRATION)
+    upload(db, old, 1)
+    note = "Kalibrasyon önceki telefonda yapıldı: Eski telefon."
+    assert note not in visible_text(client.get(URL).text)
+    upload(db, new, 2)
+    text = visible_text(client.get(URL).text)
+    assert "120,0 Hz" in text and note in text
+
+
+def test_delayed_recall_after_restudy_is_noted(client, db):
+    p = add_participant(db, login_as(client, db))
+    device = add_device(db, p)
+
+    def objects(phases, **flags):
+        trials = [
+            {**trial_payload(i, phase), "stimulus": {"object": "elma", "cell": i}} for i, phase in enumerate(phases)
+        ]
+        return {**choice_run(trials, **flags), "task": "object_location"}
+
+    full = ["delayed_recall", "study", "immediate_recall"]
+    before_study = objects(["delayed_recall"], interrupted=True)
+    after_study = objects(["delayed_recall", "study"], interrupted=True)
+    upload(db, device, 1, [before_study, objects(full, restarted=True)])
+    note = "nesneler o gün yeniden gösterildikten sonra"
+    assert note not in visible_text(client.get(URL).text)
+    upload(db, device, 2, [after_study, objects(full, restarted=True)])
+    upload(db, device, 3, [after_study, objects(full, restarted=True)])
+    text = visible_text(client.get(URL).text)
+    assert note in text and "Oturum 2, 3:" in text

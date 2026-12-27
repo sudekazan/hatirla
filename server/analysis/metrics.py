@@ -56,7 +56,8 @@ class SessionMetrics:
     flanker: FlankerMetrics | None
     choice: RtMetrics | None
     span: SpanMetrics | None
-    interrupted_runs: int
+    interrupted_runs: int  # kesilen ya da bitirilmeden kapanan görev kaydı
+    delayed_after_restudy: bool  # gecikmeli soru, nesneler o gün yeniden gösterildikten sonra mı soruldu
 
 
 @dataclass(frozen=True)
@@ -141,9 +142,29 @@ def _objects(run: RunRow) -> ObjectMetrics:
     return ObjectMetrics(immediate, delayed, immediate_rt, delayed_rt)
 
 
+def _span_length(t: TrialRow) -> int:
+    """Dizinin uzunluğu. Uyaran serbest biçimlidir: alan eksik ya da bozuksa dizinin kendisi sayılır."""
+    length = t.stimulus.get("length")
+    if type(length) is int:
+        return length
+    sequence = t.stimulus.get("sequence")
+    return len(sequence) if isinstance(sequence, list) else 0
+
+
 def _span(run: RunRow) -> SpanMetrics:
-    lengths = [int(t.stimulus["length"]) for t in _test_trials(run.trials) if t.correct]
+    lengths = [_span_length(t) for t in _test_trials(run.trials) if t.correct]
     return SpanMetrics(longest=max(lengths, default=0), correct_count=len(lengths))
+
+
+def _delayed_after_restudy(session: SessionRow) -> bool:
+    """Görev, nesneler gösterildikten sonra kesilip baştan yapıldıysa gecikmeli soru kısa süre sonra
+    yeniden sorulmuştur; sonuç bir önceki günün hatırlanması değildir."""
+    chosen = pick_run(session, "object_location")
+    if chosen is None or not any(t.phase == "delayed_recall" for t in chosen.trials):
+        return False
+    position = next(i for i, r in enumerate(session.runs) if r is chosen)
+    earlier = session.runs[:position]
+    return any(r.task == "object_location" and any(t.phase == "study" for t in r.trials) for r in earlier)
 
 
 def session_metrics(session: SessionRow) -> SessionMetrics:
@@ -159,7 +180,8 @@ def session_metrics(session: SessionRow) -> SessionMetrics:
         flanker=measure("flanker", ("test",), _flanker),
         choice=measure("choice_rt", ("test",), lambda r: rt_metrics(r.trials)),
         span=measure("spatial_span", ("test",), _span),
-        interrupted_runs=sum(1 for r in session.runs if r.interrupted),
+        interrupted_runs=sum(1 for r in session.runs if r.interrupted or not r.finished),
+        delayed_after_restudy=_delayed_after_restudy(session),
     )
 
 

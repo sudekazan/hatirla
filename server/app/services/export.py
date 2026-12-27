@@ -113,7 +113,9 @@ session_metrics.csv — oturum 1–15 için hesaplanan ölçümler (kesilmeden b
   flanker_dropped_fast, choice_dropped_fast: 150 ms'den kısa olduğu için atılan
   flanker_dropped_outlier, choice_dropped_outlier: ortalamadan 3 SS'den uzak olduğu için atılan
   span_longest: en uzun doğru dizi; span_correct_count: doğru dizi sayısı
-  interrupted_runs: o oturumda kesilen görev kaydı sayısı
+  interrupted_runs: o oturumda kesilen ya da bitirilmeden kapanan görev kaydı sayısı
+  Not: nesne–konum, nesneler gösterildikten sonra kesilip baştan yapıldıysa delayed_correct o gün
+    ikinci kez sorulan sonuçtur ve olduğundan yüksek çıkabilir (task_runs.csv: restarted = true).
 
 participant_metrics.csv — her satır bir katılımcı
   sessions_done: yapılan günlük oturum sayısı (0–14); compliance_pct: uyum yüzdesi

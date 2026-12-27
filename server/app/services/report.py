@@ -26,6 +26,7 @@ class ContextRow:
     """Bir oturumun koşulları."""
 
     index: int
+    completed: bool
     local_date: date
     started_at: datetime
     tz_offset_minutes: int
@@ -45,6 +46,7 @@ class ReportData:
     last_date: date | None
     device: Device | None
     calibration: CalibrationResult | None
+    calibrated_device: Device | None  # kalibrasyonun yapıldığı telefon `device`'tan farklıysa
     simple_rt: RtMetrics | None
     metrics: ParticipantMetrics
     context: list[ContextRow]
@@ -62,6 +64,10 @@ class ReportData:
     @property
     def helped_total(self) -> int:
         return sum(1 for row in self.context if row.alone is False)
+
+    @property
+    def restudied_sessions(self) -> list[int]:
+        return [s.index for s in self.metrics.sessions if s.delayed_after_restudy]
 
 
 def load_for_report(db: Session, participants: Sequence[Participant]) -> None:
@@ -115,16 +121,17 @@ def _simple_rt(session: StudySession) -> RtMetrics | None:
     return rt_metrics(replace(t, correct=not t.timed_out) for t in run.trials)
 
 
-def _context_row(s: StudySession) -> ContextRow:
+def _context_row(s: StudySession, interrupted_runs: int) -> ContextRow:
     return ContextRow(
         index=s.session_index,
+        completed=s.completed,
         local_date=s.local_date,
         started_at=s.started_at,
         tz_offset_minutes=s.tz_offset_minutes,
         sleep=s.sleep,
         fatigue=s.fatigue,
         missed_days=None if s.gap_days is None else max(s.gap_days - 1, 0),
-        interrupted_runs=sum(1 for r in s.task_runs if r.interrupted),
+        interrupted_runs=interrupted_runs,
         alone=s.alone,
     )
 
@@ -136,10 +143,20 @@ def _device(p: Participant, sessions: Sequence[StudySession]) -> Device | None:
     return next((d for d in p.devices if d.revoked_at is None), None)
 
 
+def _other_device(p: Participant, session: StudySession, shown: Device | None) -> Device | None:
+    """Oturumun yapıldığı telefon, raporda gösterilenden farklıysa."""
+    if shown is not None and session.device_id == shown.id:
+        return None
+    return next((d for d in p.devices if d.id == session.device_id), None)
+
+
 def build_report(db: Session, p: Participant, *, now: datetime) -> ReportData:
     load_for_report(db, [p])
     sessions = ordered_sessions(p)
     daily = [s for s in sessions if 1 <= s.session_index <= LAST_DAILY]
+    device = _device(p, sessions)
+    metrics = participant_metrics(to_session_rows(p))
+    interrupted = {m.index: m.interrupted_runs for m in metrics.sessions}
     calibrated = next((s for s in reversed(sessions) if s.calibration is not None), None)
     return ReportData(
         participant=p,
@@ -147,11 +164,12 @@ def build_report(db: Session, p: Participant, *, now: datetime) -> ReportData:
         progress=progress_of(p, panel_today(now)),
         first_date=daily[0].local_date if daily else None,
         last_date=daily[-1].local_date if daily else None,
-        device=_device(p, sessions),
+        device=device,
         calibration=calibrated.calibration if calibrated else None,
+        calibrated_device=_other_device(p, calibrated, device) if calibrated else None,
         simple_rt=_simple_rt(calibrated) if calibrated else None,
-        metrics=participant_metrics(to_session_rows(p)),
-        context=[_context_row(s) for s in sessions if s.session_index >= 1],
+        metrics=metrics,
+        context=[_context_row(s, interrupted[s.session_index]) for s in sessions if s.session_index >= 1],
         has_daily=bool(daily),
         generated_at=now,
     )

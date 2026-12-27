@@ -61,6 +61,7 @@
     <div><dt>Gecikmeli eğim, ln(oturum) ile</dt><dd>{{ r.metrics.slopes.delayed_log | sayi(2, true) }}</dd></div>
   </dl>
   <p class="ipucu">8 nesneden kaçının doğru yere konduğu. Gecikmeli: bir önceki oturumda çalışılan yerler, yeni oturumun başında sorulur.</p>
+  {% if r.restudied_sessions %}<p class="ipucu">Oturum {{ r.restudied_sessions | join(", ") }}: görev kesilip baştan yapıldığı için gecikmeli soru, nesneler o gün yeniden gösterildikten sonra soruldu.</p>{% endif %}
   <div class="tablo-kutu">
   <table class="tablo rapor-tablo">
     <caption>Doğru sayısı ve ortalama yerleştirme süresi</caption>
@@ -134,7 +135,7 @@
     <tbody>
       {% for c in r.context %}
       <tr>
-        <td>{{ c.index }}</td>
+        <td>{{ c.index }}{% if not c.completed %} (yarım){% endif %}</td>
         <td>{{ c.local_date | tarih }}</td>
         <td>{{ local_time(c.started_at, c.tz_offset_minutes) }}</td>
         <td>{{ c.sleep | sayi }}</td>
@@ -168,6 +169,7 @@
     <div><dt>Basit tepki süresi</dt><dd>{{ r.simple_rt.mean_ms | sayi }} ms (SS {{ r.simple_rt.sd_ms | sayi }})</dd></div>
     {% endif %}
   </dl>
+  {% if r.calibrated_device %}<p class="ipucu">Kalibrasyon önceki telefonda yapıldı: {{ r.calibrated_device.model }}. Ekran ve basit tepki süresi değerleri o telefona aittir.</p>{% endif %}
   {% if not r.calibration %}<p class="ipucu">Kalibrasyon kaydı yok.</p>{% endif %}
 </section>
 {% endif %}

@@ -29,6 +29,7 @@ STYLES = (
     {"color": "#2a78d6", "linestyle": "-", "marker": "o"},
     {"color": "#eb6834", "linestyle": (0, (4, 2)), "marker": "s"},
 )
+MAX_VALUE = 60_000.0  # hiçbir görevde bir yanıt bir dakika sürmez; daha büyüğü bozuk veridir, çizilmez
 DODGE = 0.09  # iki serinin aynı değerdeki noktaları üst üste binmesin (oturum birimi)
 
 _RC = {
@@ -56,7 +57,7 @@ class Chart:
 
 
 def _number(value: float | None) -> float:
-    return math.nan if value is None else float(value)
+    return math.nan if value is None or not abs(value) <= MAX_VALUE else float(value)
 
 
 def _auto_range(series: Sequence[Series]) -> tuple[float, float]:
@@ -64,9 +65,11 @@ def _auto_range(series: Sequence[Series]) -> tuple[float, float]:
     lows, highs = [], []
     for s in series:
         for i, (_, value) in enumerate(s.points):
-            if value is None:
+            value = _number(value)
+            if math.isnan(value):
                 continue
-            error = (s.errors[i] if s.errors else None) or 0.0
+            error = _number(s.errors[i]) if s.errors else 0.0
+            error = 0.0 if math.isnan(error) else error
             lows.append(value - error)
             highs.append(value + error)
     if not highs:

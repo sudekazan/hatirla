@@ -60,6 +60,8 @@ htmlcov/
 # Veri disa aktarimlari, yedekler, veritabani dokumleri
 exports/
 backups/
+*.zip
+hatirla-rapor-*.pdf
 *.age
 *.dump
 *.sql.gz
