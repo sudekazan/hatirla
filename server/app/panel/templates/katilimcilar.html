@@ -20,7 +20,7 @@
   <tbody>
     {% for p, pr in rows %}
     <tr class="{% if pr.missing %}isaretli{% endif %}">
-      <td><a class="kod" href="/panel/katilimci/{{ p.code }}">{{ p.code }}</a></td>
+      <td><a class="kod" href="/panel/katilimci/{{ p.code }}">{{ p.code }}</a>{% if p.is_demo %}<span class="ornek">{{ DEMO_LABEL }}</span>{% endif %}</td>
       <td>{{ STATUS_LABELS[p.status] }}</td>
       <td>oturum {{ pr.done }}/14</td>
       <td>{% if pr.compliance_pct is none %}—{% else %}%{{ pr.compliance_pct }}{% endif %}</td>

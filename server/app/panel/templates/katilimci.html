@@ -5,6 +5,7 @@
   <h1>Katılımcı <span class="kod">{{ p.code }}</span></h1>
   <a class="dugme dugme-ikincil" href="/panel/">Katılımcılara dön</a>
 </div>
+{% if p.is_demo %}<p class="ornek-serit">{{ DEMO_LABEL }}</p>{% endif %}
 {% if errors.get('genel') %}<p class="uyari" role="alert">{{ errors['genel'] }}</p>{% endif %}
 
 <section class="bolum" aria-labelledby="bilgiler">

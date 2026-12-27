@@ -18,6 +18,7 @@ STATUS_LABELS = {
 }
 GROUP_LABELS = {"saglikli": "Sağlıklı", "hbb": "HBB", "bilinmiyor": "Bilinmiyor"}
 SEX_LABELS = {"K": "Kadın", "E": "Erkek"}
+DEMO_LABEL = "Örnek (simüle) veri"
 
 _FLASH_KEY = "bildirim"
 
@@ -44,6 +45,7 @@ def render(
         "STATUS_LABELS": STATUS_LABELS,
         "GROUP_LABELS": GROUP_LABELS,
         "SEX_LABELS": SEX_LABELS,
+        "DEMO_LABEL": DEMO_LABEL,
     }
     ctx.update(context or {})
     return templates.TemplateResponse(request, template, ctx, status_code=status)
