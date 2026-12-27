@@ -261,7 +261,7 @@ E-posta adresini kendi adresinizle değiştirin. Parola iki kez sorulur; en az 1
 docker compose exec app python -m app.cli create-admin --email ad.soyad@example.org
 ```
 
-Diğer komutlar (`create-user`, `create-participant`, `revoke-device`) için:
+Diğer komutlar (`create-user`, `create-participant`, `revoke-device`, `create-demo`, `delete-demo`) için:
 
 ```bash
 docker compose exec app python -m app.cli --help
