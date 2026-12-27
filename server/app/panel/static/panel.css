@@ -154,6 +154,7 @@ form .dugme-birincil.dar, .dar { width: auto; }
   margin-bottom: 1.5rem;
 }
 .baslik-satiri h1 { margin: 0; }
+.dugme-grubu { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
 .bildirim {
   margin: 0 0 1.5rem;
@@ -175,6 +176,11 @@ form .dugme-birincil.dar, .dar { width: auto; }
 tr.isaretli td { background: #fffbeb; }
 tr.isaretli td:first-child { box-shadow: inset 4px 0 0 #b45309; }
 .isaret { display: block; margin-top: 0.25rem; font-size: 0.875rem; font-weight: 600; color: #92400e; }
+
+/* Simüle örnek katılımcı etiketi */
+.ornek, .ornek-serit { font-weight: 600; color: #3f3f46; background: #f4f4f5; border: 1px dashed #71717a; border-radius: 6px; }
+.ornek { display: block; width: fit-content; margin-top: 0.25rem; padding: 0 0.5rem; font-size: 0.875rem; }
+.ornek-serit { margin: 0 0 1.5rem; padding: 0.5rem 1rem; }
 
 .bos-durum { max-width: none; text-align: left; }
 .bos-durum p { margin: 0 0 0.75rem; }

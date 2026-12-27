@@ -2,9 +2,27 @@
 
 Mobil uygulamanın API'si (`/api/v1`) ve hekim paneli (`/panel`) tek bir FastAPI uygulamasıdır. Veriler PostgreSQL 16'da tutulur, şema Alembic göçleriyle yönetilir.
 
-Panel sayfaları: giriş, katılımcı listesi (ana sayfa), yeni katılımcı (kod, QR, PIN), katılımcı sayfası (ayarlar, cihaz iptali, geri çekme, yeni PIN, yöneticiye kalıcı silme) ve kullanıcılar (yalnızca yönetici). Panel işlemleri `audit_log` tablosuna yazılır.
+Panel sayfaları: giriş, katılımcı listesi (ana sayfa), yeni katılımcı (kod, QR, PIN), katılımcı sayfası (ayarlar, cihaz iptali, geri çekme, yeni PIN, yöneticiye kalıcı silme), kullanıcılar (yalnızca yönetici), katılımcı raporu (ekran ve PDF) ve dışa aktarma (yalnızca yönetici). Panel işlemleri `audit_log` tablosuna yazılır.
 
 Sunucuya kurulum için: [`deploy/KURULUM.md`](../deploy/KURULUM.md).
+
+## Rapor, dışa aktarma ve örnek veri
+
+- **Rapor:** `/panel/katilimci/<kod>/rapor` ve `/panel/katilimci/<kod>/rapor.pdf`. Ölçümler saklanmaz; her açılışta ham denemelerden `analysis/` paketiyle hesaplanır. Rapor yorum, eşik ya da referans değer içermez.
+- **Dışa aktarma:** `/panel/disa-aktar`, CSV dosyalarından oluşan bir ZIP indirir. Sütunların açıklaması ZIP içindeki `OKUBENI.txt` dosyasındadır.
+- **Örnek veri:** Raporu göstermek için 14 günü dolu üç simüle katılımcı oluşturulabilir. Her yerde "Örnek (simüle) veri" etiketiyle görünürler ve gerçek bir kişiyi temsil etmezler.
+
+Örnek katılımcıları oluşturmak için (e-posta, örneklerin ait olacağı panel hesabınındır):
+
+```bash
+python -m app.cli create-demo --created-by doktor@example.org
+```
+
+Bütün örnek katılımcıları silmek için (gerçek katılımcılara dokunmaz):
+
+```bash
+python -m app.cli delete-demo
+```
 
 ## Geliştirme ortamı
 
@@ -36,6 +54,14 @@ python3 -m venv .venv
 . .venv/bin/activate
 pip install -e '.[dev]'
 ```
+
+PDF raporu için Pango kitaplıkları ve DejaVu yazı tipi gerekir (Docker imajında hazırdır):
+
+```bash
+sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
+```
+
+Mac'te: `brew install pango`.
 
 ### 3. Testleri çalıştır
 

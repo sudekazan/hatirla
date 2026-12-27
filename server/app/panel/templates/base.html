@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hatırla Paneli</title>
   <link rel="stylesheet" href="/panel/static/panel.css">
+  {% block stil %}{% endblock %}
 </head>
 <body>
   {% if user %}
@@ -12,7 +13,8 @@
     <nav class="gezinme" aria-label="Ana menü">
       <span class="marka">Hatırla</span>
       <a href="/panel/">Katılımcılar</a>
-      {% if is_admin %}<a href="/panel/kullanicilar">Kullanıcılar</a>{% endif %}
+      {% if is_admin %}<a href="/panel/kullanicilar">Kullanıcılar</a>
+      <a href="/panel/disa-aktar">Dışa aktar</a>{% endif %}
     </nav>
     <div class="hesap">
       <span class="hesap-bilgi">{{ user.email }} · {{ role_label }}</span>

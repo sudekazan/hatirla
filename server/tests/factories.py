@@ -29,6 +29,7 @@ def add_participant(
     code: str = "K7M4QX",
     status: str = "enrolled",
     pin_hash: str = "x",
+    is_demo: bool = False,
 ) -> Participant:
     participant = Participant(
         code=code,
@@ -38,6 +39,7 @@ def add_participant(
         sex="K",
         education_years=8,
         researcher_pin_hash=pin_hash,
+        is_demo=is_demo,
     )
     db.add(participant)
     db.commit()

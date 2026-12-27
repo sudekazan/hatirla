@@ -716,6 +716,8 @@ Bu maddeler Word dosyasına "değişiklikleri izle" açıkken işlenir.
 
 Katılımcılarla çalışma yapılmadığı için (Bölüm 2.2) **SUS formu ve `sus_responses` tablosu kapsamdan çıktı.** Bu belgede SUS'tan söz eden yerler (Bölüm 2.1 madde 3, Bölüm 6, Bölüm 11.2, Bölüm 12 madde 5 ve 7) bu notla birlikte okunmalıdır: panelde SUS girişi yoktur, dışa aktarımda SUS dosyası yoktur. Ayrıntılar: [Adım 4 kısa tasarım notu](2026-12-26-adim-4-panel-design.md).
 
+**Demo verisi ayrı bir kurulumda tutulmaz.** Bölüm 15'teki `demo-hatirla` DNS kaydı ve Bölüm 16.6'daki ayrı kurulum ile 20 sahte katılımcı bu notla birlikte okunmalıdır: üç simüle örnek katılımcı aynı kurulumda `is_demo` alanıyla işaretlenir ve panelde, raporda, PDF'te ve dışa aktarımda "Örnek (simüle) veri" olarak ayrılır (`create-demo`, `delete-demo`).
+
 ### Belgeyi yazanın verdiği kararlar (kontrol et)
 1. ~~Alt alan adı~~ → `hatirla.sudenurkazan.com.tr` (Sudenur onayladı)
 2. MIT lisansı
@@ -730,7 +732,7 @@ Katılımcılarla çalışma yapılmadığı için (Bölüm 2.2) **SUS formu ve 
 11. Android katılımcı dağıtımının APK ile yapılması
 12. Cihazdaki verinin protokol bittikten 7 gün sonra silinmesi
 13. Postgres için LUKS şifreli birim
-15. Demo verisinin ayrı bir kurulumda (`demo-hatirla` alt alan adı) tutulması
+15. ~~Demo verisinin ayrı bir kurulumda (`demo-hatirla` alt alan adı) tutulması~~ → aynı kurulumda `is_demo` işaretiyle (Adım 4 güncellemesi)
 16. Seslendirme motoru: önce Piper, yetersizse bulut tabanlı Türkçe ses
 14. Okuryazarlık ve MoCA konusunda (b) seçeneği (Bölüm 19, madde 3)
 

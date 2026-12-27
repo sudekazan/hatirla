@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dışa aktar</h1>
+<div class="kart kart-genis">
+  <p>Bütün katılımcıların verileri CSV dosyaları olarak tek bir ZIP dosyasında indirilir: katılımcılar, oturumlar, görev kayıtları, denemeler ve hesaplanmış ölçümler. Sütunların açıklaması ZIP içindeki OKUBENI.txt dosyasındadır.</p>
+  <p>Katılımcılar yalnızca kodlarıyla geçer; PIN, parola ve e-posta dosyalara yazılmaz. Dosyayı yalnızca araştırma ekibiyle paylaşın.</p>
+  <form method="post" action="/panel/disa-aktar">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="alan">
+      <label class="onay" for="exclude_demo"><input id="exclude_demo" name="exclude_demo" type="checkbox" value="1"> Örnek (simüle) katılımcıları dışarıda bırak</label>
+    </div>
+    <button type="submit" class="dugme dugme-birincil dar">Verileri indir (ZIP)</button>
+  </form>
+</div>
+{% endblock %}

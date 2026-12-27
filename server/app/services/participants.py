@@ -36,6 +36,7 @@ def create_participant(
     moca_total: int | None = None,
     audit: bool = False,
     form_id: str | None = None,
+    is_demo: bool = False,
 ) -> tuple[Participant, str]:
     """Katılımcıyı oluşturur; katılımcıyı ve bir kez gösterilecek düz PIN'i döner.
 
@@ -62,6 +63,7 @@ def create_participant(
             moca_total=moca_total,
             researcher_pin_hash=pin_hash,
             creation_form_id=form_id,
+            is_demo=is_demo,
         )
         try:
             with db.begin_nested():

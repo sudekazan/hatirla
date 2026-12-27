@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Time,
     Uuid,
+    false,
     func,
     text,
 )
@@ -70,6 +71,9 @@ class Participant(Base):
     # Paneldeki "yeni katılımcı" formunun tek kullanımlık kimliği. Benzersizdir: aynı form
     # iki kez (çift tıklama) gönderilirse ikinci kayıt veritabanında reddedilir.
     creation_form_id: Mapped[str | None] = mapped_column(String(32), unique=True)
+
+    # Simüle örnek katılımcı. Yalnızca `create-demo` komutu işaretler; her yerde etiketle gösterilir.
+    is_demo: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     created_by: Mapped["User"] = relationship()
     devices: Mapped[list["Device"]] = relationship(

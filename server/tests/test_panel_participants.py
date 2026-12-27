@@ -239,3 +239,25 @@ def test_missing_flag_says_at_least(client, db):
     _with_sessions(db, late, {1: 10})
     html = client.get("/panel/").text
     assert "En az 2 gündür oturum yok" in html
+
+
+DEMO_LABEL = "Örnek (simüle) veri"
+
+
+def test_demo_label_in_list_and_page(client, db):
+    me = login_as(client, db)
+    add_participant(db, me, code="K7M4QX", is_demo=True)
+    add_participant(db, me, code="TEST01")
+    html = client.get("/panel/").text
+    assert html.count(DEMO_LABEL) == 1
+    row = html[html.index("/panel/katilimci/K7M4QX") :]
+    assert DEMO_LABEL in row[: row.index("</tr>")]
+    assert client.get("/panel/katilimci/K7M4QX").text.count(DEMO_LABEL) == 1
+    assert DEMO_LABEL not in client.get("/panel/katilimci/TEST01").text
+
+
+def test_new_participant_form_cannot_set_demo(client, db):
+    login_as(client, db)
+    r = client.post(NEW_URL, data={**_new_form(client), **_valid(), "is_demo": "1"})
+    assert r.status_code == 200
+    assert db.scalars(select(Participant)).one().is_demo is False

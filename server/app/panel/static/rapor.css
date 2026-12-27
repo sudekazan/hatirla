@@ -1,0 +1,57 @@
+/* Katılımcı raporu: ekranda panel.css'e, PDF'te kendi sayfasına eklenir. */
+.rapor-dugmeleri { margin-bottom: 1.5rem; }
+.rapor-baslik { margin-bottom: 1rem; }
+.rapor-baslik h1 { margin: 0 0 0.25rem; }
+.rapor-baslik p { margin: 0; color: #44403c; }
+.rapor-uyari {
+  margin: 0 0 2rem;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  background: #ffffff;
+  border: 1px solid #44403c;
+  border-left-width: 4px;
+  border-radius: 6px;
+}
+/* Dar ekranda grafik küçülmek yerine yana kaydırılır; yazıları okunur kalır. */
+.grafik-kutu { max-width: 48rem; margin: 0 0 1rem; overflow-x: auto; background: #ffffff; border: 1px solid #d6d3d1; border-radius: 8px; }
+.grafik { display: block; width: 100%; min-width: 34rem; height: auto; }
+.bolum > .bilgi-izgara, .bolum > .ipucu { margin-bottom: 1rem; }
+.bolum .tablo-kutu + .tablo-kutu { margin-top: 1rem; }
+.bolum .tablo-kutu + .ipucu { margin-top: 0.75rem; }
+.rapor-tablo caption { padding: 0.75rem 1rem 0.5rem; font-weight: 600; text-align: left; }
+.rapor-tablo th, .rapor-tablo td { padding: 0.375rem 0.75rem; text-align: right; font-variant-numeric: tabular-nums; }
+.rapor-tablo th { vertical-align: bottom; }
+.rapor-tablo th:first-child, .rapor-tablo td:first-child { text-align: left; }
+
+/* PDF (body.pdf yalnızca rapor_pdf.html'de vardır). Kenar yazıları her sayfada tekrarlanır. */
+.pdf-kok { background: #ffffff; }
+body.pdf {
+  font-family: "DejaVu Sans", sans-serif;
+  font-size: 8.5pt;
+  line-height: 1.4;
+  background: #ffffff;
+  string-set: kod attr(data-kod), tarih attr(data-tarih), ornek attr(data-ornek);
+}
+.pdf h1 { font-size: 15pt; }
+.pdf h2 { font-size: 11.5pt; margin: 0 0 6pt; break-after: avoid; }
+.pdf .kod { font-family: "DejaVu Sans Mono", monospace; }
+.pdf .rapor-uyari { margin-bottom: 14pt; padding: 6pt 9pt; }
+.pdf .ornek-serit { margin-bottom: 9pt; padding: 4pt 9pt; }
+.pdf .bolum { margin-bottom: 16pt; }
+.pdf .ipucu, .pdf .bilgi-izgara dt { font-size: 8pt; }
+.pdf .bilgi-izgara { grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6pt 12pt; }
+.pdf .grafik-kutu { max-width: 70%; margin-bottom: 8pt; overflow: visible; break-inside: avoid; break-after: avoid; }
+.pdf .grafik { min-width: 0; }
+.pdf .tablo-kutu { overflow: visible; break-inside: avoid; }
+.pdf .rapor-tablo { font-size: 7.5pt; }
+.pdf .rapor-tablo thead th { font-size: 7.5pt; }
+.pdf .rapor-tablo caption { padding: 5pt 6pt 3pt; font-size: 8.5pt; }
+.pdf .rapor-tablo th, .pdf .rapor-tablo td { padding: 1.5pt 6pt; }
+
+@page {
+  size: A4;
+  margin: 18mm 17mm 18mm;
+  @top-center { content: string(ornek); font: 600 8.5pt "DejaVu Sans", sans-serif; color: #3f3f46; }
+  @bottom-left { content: "Katılımcı " string(kod) " · " string(tarih); font: 8pt "DejaVu Sans", sans-serif; color: #44403c; }
+  @bottom-right { content: "Sayfa " counter(page) "/" counter(pages); font: 8pt "DejaVu Sans", sans-serif; color: #44403c; }
+}

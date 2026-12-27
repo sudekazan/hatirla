@@ -1,0 +1,176 @@
+{# Raporun gövdesi: ekran sayfası ve PDF aynı şablonu kullanır. Yorum, eşik ya da referans değer içermez. #}
+{% set p = r.participant %}
+{% macro grafik(chart) %}<div class="grafik-kutu"><img class="grafik" src="{{ chart.src }}" alt="{{ chart.alt }}"></div>{% endmacro %}
+{% macro tepki_tablosu(baslik, rows, dagitici) %}
+<div class="tablo-kutu">
+<table class="tablo rapor-tablo">
+  <caption>{{ baslik }}</caption>
+  <thead>
+    <tr>
+      <th scope="col">Oturum</th><th scope="col">Doğruluk</th><th scope="col">Ortalama (ms)</th>
+      <th scope="col">Standart sapma (ms)</th><th scope="col">Değişim katsayısı</th><th scope="col">Zaman aşımı</th>
+      <th scope="col">Atılan: 150 ms altı</th><th scope="col">Atılan: 3 SS dışı</th>
+      {% if dagitici %}<th scope="col">Dikkat dağıtıcı etkisi (ms)</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for index, m, effect in rows %}
+    <tr>
+      <td>{{ index }}</td>
+      <td>{{ (m.accuracy if m else none) | yuzde }}</td>
+      <td>{{ (m.mean_ms if m else none) | sayi }}</td>
+      <td>{{ (m.sd_ms if m else none) | sayi }}</td>
+      <td>{{ (m.cv if m else none) | sayi(2) }}</td>
+      <td>{{ (m.timeouts if m else none) | sayi }}</td>
+      <td>{{ (m.dropped_fast if m else none) | sayi }}</td>
+      <td>{{ (m.dropped_outlier if m else none) | sayi }}</td>
+      {% if dagitici %}<td>{{ effect | sayi(0, true) }}</td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+{% macro egim(value) %}{{ value | sayi(2, true) }}{% if value is not none %} doğru/oturum{% endif %}{% endmacro %}
+
+<header class="rapor-baslik">
+  <h1>Katılımcı <span class="kod">{{ p.code }}</span></h1>
+  <p>{{ p.age }} yaş · {{ SEX_LABELS[p.sex] }} · {{ p.education_years }} yıl eğitim</p>
+  <p>
+    {% if r.has_daily %}{{ r.first_date | tarih }} – {{ r.last_date | tarih }} · {% endif -%}
+    {{ r.progress.done }}/14 oturum{% if r.progress.compliance_pct is not none %} (uyum %{{ r.progress.compliance_pct }}){% endif %}
+    {%- if r.device %} · {{ "iPhone" if r.device.platform == "ios" else "Android" }}, {{ r.device.model }}{% endif %}
+  </p>
+</header>
+{% if r.is_demo %}<p class="ornek-serit">{{ DEMO_LABEL }}</p>{% endif %}
+<p class="rapor-uyari">Bu rapor tanı amaçlı değildir. Ölçümler henüz klinik olarak doğrulanmamıştır; referans değer bulunmamaktadır.</p>
+
+{% if not r.has_daily %}
+<p>Rapor için en az bir günlük oturum gerekir.</p>
+{% else %}
+{% set sessions = r.metrics.sessions %}
+{% set daily = sessions | selectattr("index", "le", 14) | list %}
+
+<section class="bolum" aria-labelledby="r-nesne">
+  <h2 id="r-nesne">1. Nesne–konum öğrenme eğrisi</h2>
+  {{ grafik(charts.objects) }}
+  <dl class="bilgi-izgara">
+    <div><dt>Anlık öğrenme eğimi</dt><dd>{{ egim(r.metrics.slopes.immediate_linear) }}</dd></div>
+    <div><dt>Gecikmeli öğrenme eğimi</dt><dd>{{ egim(r.metrics.slopes.delayed_linear) }}</dd></div>
+    <div><dt>Anlık eğim, ln(oturum) ile</dt><dd>{{ r.metrics.slopes.immediate_log | sayi(2, true) }}</dd></div>
+    <div><dt>Gecikmeli eğim, ln(oturum) ile</dt><dd>{{ r.metrics.slopes.delayed_log | sayi(2, true) }}</dd></div>
+  </dl>
+  <p class="ipucu">8 nesneden kaçının doğru yere konduğu. Gecikmeli: bir önceki oturumda çalışılan yerler, yeni oturumun başında sorulur.</p>
+  {% if r.restudied_sessions %}<p class="ipucu">Oturum {{ r.restudied_sessions | join(", ") }}: görev kesilip baştan yapıldığı için gecikmeli soru, nesneler o gün yeniden gösterildikten sonra soruldu.</p>{% endif %}
+  <div class="tablo-kutu">
+  <table class="tablo rapor-tablo">
+    <caption>Doğru sayısı ve ortalama yerleştirme süresi</caption>
+    <thead>
+      <tr>
+        <th scope="col">Oturum</th><th scope="col">Anlık doğru (0–8)</th><th scope="col">Gecikmeli doğru (0–8)</th>
+        <th scope="col">Anlık süre (ms)</th><th scope="col">Gecikmeli süre (ms)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in sessions %}
+      <tr>
+        <td>{{ s.index }}</td>
+        <td>{{ (s.objects.immediate_correct if s.objects else none) | sayi }}</td>
+        <td>{{ (s.objects.delayed_correct if s.objects else none) | sayi }}</td>
+        <td>{{ (s.objects.immediate_rt_ms if s.objects else none) | sayi }}</td>
+        <td>{{ (s.objects.delayed_rt_ms if s.objects else none) | sayi }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="bolum" aria-labelledby="r-tepki">
+  <h2 id="r-tepki">2. Tepki süresi ve değişkenliği</h2>
+  {{ grafik(charts.rt) }}
+  <p class="ipucu">Noktalar doğru yanıtların ortalaması, dikey çizgiler ± 1 standart sapmadır (SS). 150 ms'den kısa ve ortalamadan 3 SS'den fazla uzak süreler hesaba katılmaz; atılan sayılar tabloda yazar. Zaman aşımı yanlış sayılır.</p>
+  {% set flanker_rows = [] %}{% set choice_rows = [] %}
+  {% for s in daily %}
+    {% set _ = flanker_rows.append((s.index, s.flanker.rt if s.flanker else none, s.flanker.distractor_ms if s.flanker else none)) %}
+    {% set _ = choice_rows.append((s.index, s.choice, none)) %}
+  {% endfor %}
+  {{ tepki_tablosu("Oklu dikkat", flanker_rows, true) }}
+  {{ tepki_tablosu("Seçimli tepki", choice_rows, false) }}
+</section>
+
+<section class="bolum" aria-labelledby="r-dizi">
+  <h2 id="r-dizi">3. Uzamsal bellek dizisi</h2>
+  {{ grafik(charts.span) }}
+  <div class="tablo-kutu">
+  <table class="tablo rapor-tablo">
+    <caption>En uzun doğru dizi ve doğru dizi sayısı</caption>
+    <thead><tr><th scope="col">Oturum</th><th scope="col">En uzun dizi</th><th scope="col">Doğru dizi sayısı</th></tr></thead>
+    <tbody>
+      {% for s in daily %}
+      <tr>
+        <td>{{ s.index }}</td>
+        <td>{{ (s.span.longest if s.span else none) | sayi }}</td>
+        <td>{{ (s.span.correct_count if s.span else none) | sayi }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="bolum" aria-labelledby="r-baglam">
+  <h2 id="r-baglam">4. Bağlam</h2>
+  {{ grafik(charts.context) }}
+  <p>Kaçırılan gün: {{ r.missed_total }} · Kesilen görev kaydı: {{ r.interrupted_total }} · Yardım alınan oturum: {{ r.helped_total }}</p>
+  <div class="tablo-kutu">
+  <table class="tablo rapor-tablo">
+    <caption>Oturumların koşulları</caption>
+    <thead>
+      <tr>
+        <th scope="col">Oturum</th><th scope="col">Tarih</th><th scope="col">Saat</th><th scope="col">Uyku (1–5)</th>
+        <th scope="col">Yorgunluk (1–5)</th><th scope="col">Kaçırılan gün</th><th scope="col">Kesilen görev</th><th scope="col">Tek başına</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in r.context %}
+      <tr>
+        <td>{{ c.index }}{% if not c.completed %} (yarım){% endif %}</td>
+        <td>{{ c.local_date | tarih }}</td>
+        <td>{{ local_time(c.started_at, c.tz_offset_minutes) }}</td>
+        <td>{{ c.sleep | sayi }}</td>
+        <td>{{ c.fatigue | sayi }}</td>
+        <td>{{ c.missed_days | sayi }}</td>
+        <td>{{ c.interrupted_runs }}</td>
+        <td>{% if c.alone is none %}—{% elif c.alone %}Evet{% else %}Hayır{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="ipucu">Saatler telefonun kendi saatiyle gösterilir. Kaçırılan gün: önceki oturumla bu oturum arasında oturum yapılmayan gün sayısı.</p>
+</section>
+
+<section class="bolum" aria-labelledby="r-cihaz">
+  <h2 id="r-cihaz">5. Cihaz ve kalibrasyon</h2>
+  <dl class="bilgi-izgara">
+    {% if r.device %}
+    <div><dt>Platform</dt><dd>{{ "iPhone" if r.device.platform == "ios" else "Android" }}</dd></div>
+    <div><dt>Model</dt><dd>{{ r.device.model }}</dd></div>
+    <div><dt>İşletim sistemi</dt><dd>{{ r.device.os_version }}</dd></div>
+    <div><dt>Uygulama sürümü</dt><dd>{{ r.device.app_version }}</dd></div>
+    {% endif %}
+    {% if r.calibration %}
+    <div><dt>Ekran yenileme hızı</dt><dd>{{ r.calibration.refresh_rate_hz | sayi(1) }} Hz</dd></div>
+    <div><dt>Kare aralığı ortalaması</dt><dd>{{ r.calibration.frame_interval_mean_ms | sayi(2) }} ms (SS {{ r.calibration.frame_interval_sd_ms | sayi(2) }})</dd></div>
+    <div><dt>En uzun kare aralığı</dt><dd>{{ r.calibration.frame_interval_max_ms | sayi(2) }} ms</dd></div>
+    {% endif %}
+    {% if r.simple_rt and r.simple_rt.mean_ms is not none %}
+    <div><dt>Basit tepki süresi</dt><dd>{{ r.simple_rt.mean_ms | sayi }} ms (SS {{ r.simple_rt.sd_ms | sayi }})</dd></div>
+    {% endif %}
+  </dl>
+  {% if r.calibrated_device %}<p class="ipucu">Kalibrasyon önceki telefonda yapıldı: {{ r.calibrated_device.model }}. Ekran ve basit tepki süresi değerleri o telefona aittir.</p>{% endif %}
+  {% if not r.calibration %}<p class="ipucu">Kalibrasyon kaydı yok.</p>{% endif %}
+</section>
+{% endif %}
+<p class="ipucu">Rapor oluşturulma: {{ r.generated_at | tarih }} {{ r.generated_at | saat }}</p>
