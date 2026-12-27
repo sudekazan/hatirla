@@ -12,8 +12,11 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
 from app.db import make_engine
+from app.models import User
 from app.models.choices import GROUPS, ROLES, SEXES
+from app.services.demo import create_demo, delete_demo
 from app.services.participants import create_participant, get_by_code, revoke_active_device
+from app.services.progress import panel_today
 from app.services.users import create_user, get_by_email
 
 
@@ -44,6 +47,11 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("revoke-device", help="Katılımcının etkin cihazını iptal eder")
     p.add_argument("--code", required=True, help="Katılımcı kodu")
+
+    p = sub.add_parser("create-demo", help="Raporu göstermek için 3 simüle örnek katılımcı oluşturur")
+    p.add_argument("--created-by", required=True, help="Örneklerin ait olacağı kullanıcının e-postası")
+
+    sub.add_parser("delete-demo", help="Bütün örnek katılımcıları siler; gerçek katılımcılara dokunmaz")
     return parser
 
 
@@ -55,6 +63,13 @@ def _read_password(from_stdin: bool) -> str:
     if first != second:
         raise CliError("Parolalar eşleşmiyor.")
     return first
+
+
+def _creator(db: Session, email: str) -> User:
+    user = get_by_email(db, email)
+    if user is None:
+        raise CliError(f"Kullanıcı bulunamadı: {email}")
+    return user
 
 
 def _run(args: argparse.Namespace, db: Session) -> int:
@@ -69,9 +84,7 @@ def _run(args: argparse.Namespace, db: Session) -> int:
         return 0
 
     if args.command == "create-participant":
-        creator = get_by_email(db, args.created_by)
-        if creator is None:
-            raise CliError(f"Kullanıcı bulunamadı: {args.created_by}")
+        creator = _creator(db, args.created_by)
         participant, pin = create_participant(
             db,
             created_by=creator,
@@ -93,6 +106,17 @@ def _run(args: argparse.Namespace, db: Session) -> int:
             print("Etkin cihaz yok.")
             return 1
         print("Cihaz iptal edildi.")
+        return 0
+
+    if args.command == "create-demo":
+        created = create_demo(db, created_by=_creator(db, args.created_by), today=panel_today())
+        for participant, profile_name in created:
+            print(f"{participant.code}  {profile_name}")
+        print("Örnek (simüle) katılımcılar oluşturuldu.")
+        return 0
+
+    if args.command == "delete-demo":
+        print(f"{delete_demo(db)} örnek katılımcı silindi.")
         return 0
 
     raise CliError(f"Bilinmeyen komut: {args.command}")
