@@ -15,14 +15,17 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from analysis.metrics import WEEKLY_METRICS, ParticipantMetrics, RtMetrics, SessionMetrics, participant_metrics
+from analysis.metrics import ParticipantMetrics, participant_metrics
+from analysis.tables import (
+    PARTICIPANT_METRIC_COLUMNS,
+    SESSION_METRIC_COLUMNS,
+    participant_metric_values,
+    session_metric_values,
+)
 from app.models import Participant, StudySession, TaskRun, Trial
 from app.services.participants import progress_of
 from app.services.progress import PANEL_TZ, panel_today
 from app.services.report import load_for_report, ordered_sessions, to_session_rows
-
-_RT_COLUMNS = ("accuracy", "mean_ms", "sd_ms", "cv")
-_RT_COUNTS = ("timeouts", "dropped_fast", "dropped_outlier")
 
 COLUMNS: dict[str, tuple[str, ...]] = {
     "participants.csv": (
@@ -43,17 +46,9 @@ COLUMNS: dict[str, tuple[str, ...]] = {
         "participant_code", "session_index", "run_index", "trial_index", "phase", "stimulus_json",
         "response_json", "correct", "onset_ms", "response_ms", "rt_ms", "raw_event_ms", "timed_out",
     ),
-    "session_metrics.csv": (
-        "participant_code", "session_index", "immediate_correct", "delayed_correct", "immediate_rt_ms",
-        "delayed_rt_ms",
-        *(f"flanker_{c}" for c in _RT_COLUMNS), "flanker_distractor_ms", *(f"flanker_{c}" for c in _RT_COUNTS),
-        *(f"choice_{c}" for c in (*_RT_COLUMNS, *_RT_COUNTS)),
-        "span_longest", "span_correct_count", "interrupted_runs",
-    ),
+    "session_metrics.csv": ("participant_code", "session_index", *SESSION_METRIC_COLUMNS),
     "participant_metrics.csv": (
-        "participant_code", "sessions_done", "compliance_pct", "immediate_slope_linear",
-        "immediate_slope_log", "delayed_slope_linear", "delayed_slope_log",
-        *(f"{name}_week{week}" for name in WEEKLY_METRICS for week in (1, 2)),
+        "participant_code", "sessions_done", "compliance_pct", *PARTICIPANT_METRIC_COLUMNS,
     ),
 }
 
@@ -181,28 +176,9 @@ def _trial(key: tuple, t: Trial) -> tuple:
     )
 
 
-def _values(source: object | None, names: tuple[str, ...]) -> tuple:
-    return tuple(getattr(source, n) if source is not None else None for n in names)
-
-
-def _session_metrics(code: str, m: SessionMetrics) -> tuple:
-    flanker: RtMetrics | None = m.flanker.rt if m.flanker else None
-    return (
-        code, m.index,
-        *_values(m.objects, ("immediate_correct", "delayed_correct", "immediate_rt_ms", "delayed_rt_ms")),
-        *_values(flanker, _RT_COLUMNS), *_values(m.flanker, ("distractor_ms",)), *_values(flanker, _RT_COUNTS),
-        *_values(m.choice, (*_RT_COLUMNS, *_RT_COUNTS)),
-        *_values(m.span, ("longest", "correct_count")), m.interrupted_runs,
-    )
-
-
 def _participant_metrics(p: Participant, m: ParticipantMetrics, today: date) -> tuple:
     progress = progress_of(p, today)
-    return (
-        p.code, progress.done, progress.compliance_pct,
-        *_values(m.slopes, ("immediate_linear", "immediate_log", "delayed_linear", "delayed_log")),
-        *(value for name in WEEKLY_METRICS for value in m.weekly[name]),
-    )
+    return (p.code, progress.done, progress.compliance_pct, *participant_metric_values(m))
 
 
 def _rows(p: Participant, today: date) -> Iterator[tuple[str, tuple]]:
@@ -217,7 +193,7 @@ def _rows(p: Participant, today: date) -> Iterator[tuple[str, tuple]]:
                 yield "trials.csv", _trial(key, t)
     metrics = participant_metrics(to_session_rows(p))
     for m in metrics.sessions:
-        yield "session_metrics.csv", _session_metrics(p.code, m)
+        yield "session_metrics.csv", (p.code, m.index, *session_metric_values(m))
     yield "participant_metrics.csv", _participant_metrics(p, metrics, today)
 
 

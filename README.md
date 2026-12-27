@@ -43,7 +43,7 @@ Katılımcılarla çalışma yapılmaz. Uygulama geliştiricinin ve danışmanı
 | 2. Mobil temel | Ocak | Kayıt, internetsiz çalışma, 14 günlük protokol, bildirim, ses, kalibrasyon | Tamamlandı |
 | 3. Görevler | Şubat – Mart | Dört görev ve eşit zorlukta uyaran setleri | Tamamlandı |
 | 4. Panel ve rapor | Mart – Nisan | Katılımcı listesi, rapor, PDF, dışa aktarım | Tamamlandı |
-| 5. Analiz ve doğrulama | Nisan | Analiz paketi, zamanlama doğrulaması, uçtan uca test | Planlandı |
+| 5. Analiz ve doğrulama | Nisan | Analiz paketi, zamanlama doğrulaması, uçtan uca test | Devam ediyor (analiz paketi hazır) |
 | 6. Teslim | Mayıs | Bitirme raporu, sunum | Planlandı |
 
 Tüm ayrıntılar tasarım belgesindedir: [docs/superpowers/specs/2026-12-12-arastirma-surumu-design.md](docs/superpowers/specs/2026-12-12-arastirma-surumu-design.md)

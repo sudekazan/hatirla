@@ -24,6 +24,36 @@ Bütün örnek katılımcıları silmek için (gerçek katılımcılara dokunmaz
 python -m app.cli delete-demo
 ```
 
+## İstatistiksel analiz
+
+`analysis/` paketindeki komutlar sunucuda değil, geliştirme bilgisayarında çalışır; kitaplıkları sunucu imajında yoktur. Kurulum (`server/` klasöründe, sanal ortam açıkken):
+
+```bash
+pip install -e '.[analysis]'
+```
+
+Panelden indirilen dışa aktarımı incelemek için (`--demo`: yalnızca örnek katılımcılar; bu seçenek yoksa örnekler dışarıda kalır):
+
+```bash
+python -m analysis.run zip hatirla-veri-20270220.zip --out sonuc
+```
+
+İki sahte grup (sağlıklı ve HBB gibi davranan 26'şar kişi) üretip incelemek için:
+
+```bash
+python -m analysis.run sim --out sonuc
+```
+
+Klasörde `sonuclar.html` (tarayıcıda açılır), `tablolar/` (CSV) ve `grafikler/` (PNG, 300 dpi) oluşur. Dolu bir klasörün üstüne yazılmaz. `tablolar/kisiler.csv` kişi düzeyinde veri içerir; klasör bu yüzden git'e eklenmez, elle de eklemeyin. Grup karşılaştırmaları her grupta en az 10, diğerleri toplam en az 10 kişi ister; yetmezse sayfada "Hesaplanmadı" ve nedeni yazar.
+
+Paketin bilinen etkiyi bulduğunu, etki yokken uydurmadığını sınamak için (4 çekirdekte yaklaşık 15 dakika):
+
+```bash
+python -m analysis.verify --studies 1000 --jobs 4 --out sinama.md
+```
+
+Son sonuç: [`docs/validation/analysis-simulation.md`](../docs/validation/analysis-simulation.md).
+
 ## Geliştirme ortamı
 
 Python 3.12 ya da daha yenisi gerekir.

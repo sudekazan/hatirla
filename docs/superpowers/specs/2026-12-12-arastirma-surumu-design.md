@@ -718,6 +718,16 @@ Katılımcılarla çalışma yapılmadığı için (Bölüm 2.2) **SUS formu ve 
 
 **Demo verisi ayrı bir kurulumda tutulmaz.** Bölüm 15'teki `demo-hatirla` DNS kaydı ve Bölüm 16.6'daki ayrı kurulum ile 20 sahte katılımcı bu notla birlikte okunmalıdır: üç simüle örnek katılımcı aynı kurulumda `is_demo` alanıyla işaretlenir ve panelde, raporda, PDF'te ve dışa aktarımda "Örnek (simüle) veri" olarak ayrılır (`create-demo`, `delete-demo`).
 
+### Adım 5 güncellemesi (27 Aralık 2026)
+
+Bölüm 13'teki analizler [Adım 5a planındaki](../plans/2026-12-27-adim-5a-analiz.md) kararlarla uygulandı. Bu belgeden ayrılan ya da burada yazmayan noktalar:
+
+- **Ortak değişkenlere kaçırılan gün eklendi** (`gap_days − 1`; Bölüm 19 madde 10).
+- **p değerleri t dağılımındandır**, serbestlik derecesi kişi sayısı − 2; küçük gruplarda daha temkinlidir.
+- **d = 0,8**, raporda da gösterilen ölçülen doğrusal öğrenme eğiminin iki simüle grup arasındaki farkıdır.
+- **Simüle grupların özellikleri varsayımdır**, literatürden ya da hastalardan gelmez.
+- **İstatistik kitaplıkları sunucu imajına girmez**; analiz komutları geliştirme bilgisayarında çalışır (`server/README.md`).
+
 ### Belgeyi yazanın verdiği kararlar (kontrol et)
 1. ~~Alt alan adı~~ → `hatirla.sudenurkazan.com.tr` (Sudenur onayladı)
 2. MIT lisansı
