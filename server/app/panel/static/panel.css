@@ -218,3 +218,7 @@ tr.isaretli td:first-child { box-shadow: inset 4px 0 0 #b45309; }
 }
 
 .gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Uzun düz metin (gizlilik sayfası). */
+.metin { max-width: 44rem; }
+.metin li { margin-bottom: 0.5rem; }

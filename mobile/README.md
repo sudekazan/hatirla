@@ -1,9 +1,15 @@
 # Hatırla — mobil uygulama
 
 Katılımcının telefonunda çalışan Flutter uygulaması (Android ve iOS).
-Bu adımda (Adım 2) kayıt, internetsiz çalışma, 14 günlük protokol,
-günlük bildirim, sesli yönergeler, kalibrasyon ve araştırmacı menüsü vardır.
-Dört görev Adım 3'te eklenecektir; şimdilik günlük oturum yalnızca sorulardan oluşur.
+
+- Kayıt (kod ya da QR), kurulum günü (bildirim, saat, ekran ölçümü, deneme turu) ve 14 günlük protokol
+- Dört görev: nesne–konum, oklu dikkat, seçimli tepki süresi, uzamsal dizi
+- İnternetsiz çalışma: oturumlar telefonda bekler, bağlantı gelince gönderilir
+- Yazısız katılımcı ekranları, sesli yönergeler ([erişilebilirlik denetimi](../docs/validation/accessibility.md))
+- PIN ile açılan araştırmacı menüsü (gönderim durumu, kayıt sayıları, zamanlama denemesi)
+
+Sürüm hazırlama ve mağazaya yükleme: [docs/MAGAZA.md](../docs/MAGAZA.md).
+Sunum sırası: [docs/DEMO.md](../docs/DEMO.md).
 
 ## Gerekenler
 
@@ -77,6 +83,24 @@ docker compose -f <compose-dosyası> exec hatirla python -m app.cli create-parti
 Kod ve PIN'i bir kâğıda not edin; repoya, ekran görüntüsüne ya da mesaja koymayın.
 Sunucu kurulumunun ayrıntıları için: [../deploy/KURULUM.md](../deploy/KURULUM.md)
 
+## Uçtan uca test
+
+`e2e/calistir.sh`, uygulamanın gerçek veri katmanını (telefondaki veritabanı, gönderim
+kuyruğu, API istemcisi) bilgisayarda açılan gerçek sunucuya karşı çalıştırır. 16 oturum
+gönderir; bu sırada 3 gün internet yoktur, bir oturumun cevabı kaybolur, bir oturumda
+sunucu 503 verir. Sonra telefondaki ve sunucudaki kayıtları alan alan karşılaştırır,
+panelden raporu, PDF'i ve dışa aktarımı açar.
+
+Boş bir PostgreSQL veritabanı gerekir (adında `e2e` geçmelidir, **içi silinir**):
+
+```bash
+createdb hatirla_e2e
+```
+
+```bash
+mobile/e2e/calistir.sh
+```
+
 ## Telefon değiştirme
 
 Katılımcı telefonunu değiştirirse eski telefonun kaydı sunucuda iptal edilir,
@@ -113,6 +137,14 @@ python -m tools.generate_audio --piper-model <model.onnx>
 
 Kullandığınız modelin adını ve lisansını `assets/audio/LISANS.md` dosyasına yazın.
 
+## Uygulama simgesi
+
+Simge betikle üretilir; iOS ve Android boyutlarının hepsini yazar (`server/` klasöründen):
+
+```bash
+python -m tools.generate_icon --mobile ../mobile
+```
+
 ## Klasörler
 
 ```
@@ -123,9 +155,13 @@ lib/net/            sunucu ile konuşma
 lib/enroll/         kod ya da QR ile kayıt
 lib/setup/          bildirim izni, saat seçimi, kalibrasyon
 lib/calibration/    ekran ve dokunma ölçümü
+lib/tasks/          dört görev
+lib/rt/             ekran ve dokunma zamanlaması
+lib/stimuli/        uyaran setlerini okuma
 lib/session/        ana ekran ve günlük oturum akışı
 lib/notifications/  günlük hatırlatmalar
 lib/audio/          sesli yönergeler
 lib/researcher/     PIN ile açılan araştırmacı menüsü
 test/               birim, ekran ve 14 günlük bütünleşik testler
+e2e/                gerçek sunucuyla uçtan uca test
 ```

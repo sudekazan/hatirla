@@ -232,6 +232,7 @@ class _SessionScreenState extends State<SessionScreen>
         icon: _sleepAnswered ? Icons.battery_3_bar : Icons.bedtime,
         onReplay: () =>
             widget.cues.play(_sleepAnswered ? Cue.qFatigue : Cue.qSleep),
+        wide: true,
         child: FaceScale(
           key: ValueKey(_sleepAnswered),
           happyIsHigh: !_sleepAnswered,
@@ -285,31 +286,40 @@ class _Question extends StatelessWidget {
     required this.icon,
     required this.onReplay,
     required this.child,
+    this.wide = false,
   });
 
   final IconData icon;
   final VoidCallback onReplay;
   final Widget child;
 
+  /// [child] ekranın bütün genişliğini kullanır.
+  final bool wide;
+
+  static const _side = EdgeInsets.symmetric(horizontal: 16);
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.symmetric(vertical: 16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Spacer(),
         Icon(icon, size: 120, color: Theme.of(context).colorScheme.primary),
         const Spacer(),
-        child,
+        Padding(padding: wide ? EdgeInsets.zero : _side, child: child),
         const Spacer(),
-        SizedBox(
-          height: 80,
-          child: OutlinedButton(
-            onPressed: onReplay,
-            child: const Icon(
-              Icons.volume_up,
-              size: 48,
-              semanticLabel: 'Tekrar dinle',
+        Padding(
+          padding: _side,
+          child: SizedBox(
+            height: 80,
+            child: OutlinedButton(
+              onPressed: onReplay,
+              child: const Icon(
+                Icons.volume_up,
+                size: 48,
+                semanticLabel: 'Tekrar dinle',
+              ),
             ),
           ),
         ),

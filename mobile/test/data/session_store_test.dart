@@ -676,4 +676,72 @@ void main() {
     expect((await s.progress(id)).finishedTasks, {'flanker'});
     expect(maxTaskAttempts, 2);
   });
+
+  int payloadTrials(Map<String, Object?> p) => (p['task_runs']! as List)
+      .map((r) => ((r as Map)['trials']! as List).length)
+      .fold(0, (a, b) => a + b);
+
+  Future<String> addSession(
+    SessionStore s,
+    int index,
+    List<int> trialsPerRun,
+  ) async {
+    final id = await s.startSession(
+      index: index,
+      localDate: LocalDate(2027, 1, 5).addDays(index),
+      startedAt: DateTime.utc(2027, 1, 5 + index, 7),
+      tzOffsetMinutes: 180,
+      gapDays: index == 0 ? null : 1,
+      appVersion: '1.0.0+1',
+    );
+    for (final n in trialsPerRun) {
+      final run = await s.startTaskRun(
+        id,
+        task: 'flanker',
+        setId: 'v1-s01-flanker',
+        startedAt: DateTime.utc(2027, 1, 5 + index, 7, 1),
+      );
+      for (var i = 0; i < n; i++) {
+        await s.addTrial(run, trial(i));
+      }
+    }
+    return id;
+  }
+
+  test('session counts match the upload payload', () async {
+    final s = SessionStore(await openTestDb());
+    expect(await s.sessionCounts(), isEmpty);
+    final second = await addSession(s, 1, [3, 4]);
+    final first = await addSession(s, 0, [5]);
+    final counts = await s.sessionCounts();
+    expect([for (final c in counts) c.index], [0, 1]);
+    expect([for (final c in counts) c.trials], [5, 7]);
+    expect(counts.last.localDate, LocalDate(2027, 1, 6));
+    expect(payloadTrials(await s.uploadPayload(first)), counts.first.trials);
+    expect(payloadTrials(await s.uploadPayload(second)), counts.last.trials);
+  });
+
+  test('counts keep open, pending, sent and failed sessions', () async {
+    final s = SessionStore(await openTestDb());
+    final ended = DateTime.utc(2027, 1, 9, 7, 5);
+    final sent = await addSession(s, 0, [1]);
+    await s.finishSession(sent, endedAt: ended, completed: true);
+    await s.markSent(sent, ended);
+    final failed = await addSession(s, 1, [2]);
+    await s.finishSession(failed, endedAt: ended, completed: false);
+    await s.markFailed(failed, 'session_conflict');
+    final pending = await addSession(s, 2, []);
+    await s.finishSession(pending, endedAt: ended, completed: true);
+    await addSession(s, 3, [4]);
+    final counts = await s.sessionCounts();
+    expect(
+      [for (final c in counts) (c.state, c.trials, c.completed, c.error)],
+      [
+        (UploadState.sent, 1, true, null),
+        (UploadState.failed, 2, false, 'session_conflict'),
+        (UploadState.pending, 0, true, null),
+        (UploadState.open, 4, false, null),
+      ],
+    );
+  });
 }

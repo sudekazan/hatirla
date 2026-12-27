@@ -1,7 +1,27 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Mağaza imzası. Dosya yalnızca Sudenur'un bilgisayarındadır (docs/MAGAZA.md); yoksa sürüm
+// hata ayıklama anahtarıyla imzalanır: GitHub derlemesi ve `flutter run --release` için.
+val keyProperties = Properties()
+val keyPropertiesFile = rootProject.file("key.properties")
+val hasReleaseKey = keyPropertiesFile.exists()
+if (hasReleaseKey) {
+    keyPropertiesFile.reader(Charsets.UTF_8).use { keyProperties.load(it) }
+    // Yalnızca eksik alanın adı yazılır; parola ve yol günlüğe düşmez.
+    val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .filter { keyProperties.getProperty(it).isNullOrBlank() }
+    if (missing.isNotEmpty()) {
+        throw GradleException("android/key.properties eksik: ${missing.joinToString()}")
+    }
+    if (!rootProject.file(keyProperties.getProperty("storeFile")).exists()) {
+        throw GradleException("android/key.properties: storeFile ile gösterilen anahtar dosyası yok")
+    }
 }
 
 android {
@@ -18,7 +38,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.sudekazan.hatirla"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -32,11 +51,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = rootProject.file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 }

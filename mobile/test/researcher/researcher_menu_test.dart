@@ -4,6 +4,7 @@ import 'package:hatirla/app.dart';
 import 'package:hatirla/app_controller.dart';
 import 'package:hatirla/audio/cue_player.dart';
 import 'package:hatirla/core/local_date.dart';
+import 'package:hatirla/researcher/record_counts_screen.dart';
 import 'package:hatirla/researcher/researcher_menu.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -279,5 +280,17 @@ void main() {
     await tapAction(t, 'rt-last-result');
     await t.pump();
     expect(find.byKey(const Key('rt-none')), findsOneWidget);
+  });
+
+  testWidgets('record counts open from the menu', (t) async {
+    phone(t);
+    await withClock(Clock.fixed(now), () async {
+      final e = await enrolled(t);
+      await showMenu(t, e);
+      await tapAction(t, 'record-counts');
+      await t.pumpAndSettle();
+      expect(find.byType(RecordCountsScreen), findsOneWidget);
+      expect(find.text('Henüz kayıt yok.'), findsOneWidget);
+    });
   });
 }

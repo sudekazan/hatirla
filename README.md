@@ -43,7 +43,7 @@ Katılımcılarla çalışma yapılmaz. Uygulama geliştiricinin ve danışmanı
 | 2. Mobil temel | Ocak | Kayıt, internetsiz çalışma, 14 günlük protokol, bildirim, ses, kalibrasyon | Tamamlandı |
 | 3. Görevler | Şubat – Mart | Dört görev ve eşit zorlukta uyaran setleri | Tamamlandı |
 | 4. Panel ve rapor | Mart – Nisan | Katılımcı listesi, rapor, PDF, dışa aktarım | Tamamlandı |
-| 5. Analiz ve doğrulama | Nisan | Analiz paketi, zamanlama doğrulaması, uçtan uca test | Devam ediyor (analiz paketi hazır) |
+| 5. Analiz ve doğrulama | Nisan | Analiz paketi, zamanlama doğrulaması, uçtan uca test | Devam ediyor (telefonlarda son deneme ve mağaza test sürümleri kaldı) |
 | 6. Teslim | Mayıs | Bitirme raporu, sunum | Planlandı |
 
 Tüm ayrıntılar tasarım belgesindedir: [docs/superpowers/specs/2026-12-12-arastirma-surumu-design.md](docs/superpowers/specs/2026-12-12-arastirma-surumu-design.md)
@@ -69,10 +69,10 @@ Klasör yapısı:
 mobile/    Flutter uygulaması (kurulum ve çalıştırma: mobile/README.md)
 server/    Python sunucu, panel ve analiz paketi
 deploy/    sunucu kurulum dosyaları
-docs/      tasarım belgeleri ve planlar
+docs/      tasarım belgeleri, planlar, doğrulama sonuçları, mağaza ve demo kılavuzu
 ```
 
-Sunucu kurulumu [deploy/KURULUM.md](deploy/KURULUM.md), mobil uygulama [mobile/README.md](mobile/README.md) dosyasındadır.
+Sunucu kurulumu [deploy/KURULUM.md](deploy/KURULUM.md), mobil uygulama [mobile/README.md](mobile/README.md) dosyasındadır. Mağaza test sürümleri [docs/MAGAZA.md](docs/MAGAZA.md), sunum sırası [docs/DEMO.md](docs/DEMO.md) dosyasındadır.
 
 ## Gizlilik ilkeleri
 
@@ -81,6 +81,7 @@ Sunucu kurulumu [deploy/KURULUM.md](deploy/KURULUM.md), mobil uygulama [mobile/R
 - Veriler Türkiye'deki bir sunucuda saklanır, aktarım HTTPS ile şifrelenir.
 - Üçüncü taraf yapay zekâ, analitik ya da reklam servisi kullanılmaz.
 - Bu repoda hiçbir katılımcı verisi bulunmaz.
+- Toplanan her bilgi uygulamanın [gizlilik sayfasında](https://hatirla.sudenurkazan.com.tr/gizlilik) yazar.
 
 ## Eski prototip
 

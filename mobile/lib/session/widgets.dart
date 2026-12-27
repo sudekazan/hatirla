@@ -68,22 +68,44 @@ class FaceScale extends StatelessWidget {
     Icons.sentiment_very_satisfied,
   ];
 
+  static const _sleepNames = ['Çok kötü', 'Kötü', 'Orta', 'İyi', 'Çok iyi'];
+  static const _fatigueNames = [
+    'Hiç yorgun değil',
+    'Az yorgun',
+    'Orta',
+    'Yorgun',
+    'Çok yorgun',
+  ];
+
+  /// Yüzler ekranın bütün genişliğini paylaşır: 360 dp'lik telefonda her biri
+  /// 72 dp olur. Aradaki boşluk yalnızca görünüştedir, dokunma alanına dahildir.
   @override
   Widget build(BuildContext context) {
     final icons = happyIsHigh ? _sadToHappy : _sadToHappy.reversed.toList();
+    final names = happyIsHigh ? _sleepNames : _fatigueNames;
+    final scheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         for (var i = 0; i < 5; i++)
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: SizedBox(
-                height: 112,
-                child: OutlinedButton(
-                  key: Key('face-${i + 1}'),
-                  style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-                  onPressed: () => onSelected(i + 1),
-                  child: Icon(icons[i], size: 56, semanticLabel: '${i + 1}'),
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                key: Key('face-${i + 1}'),
+                onTap: () => onSelected(i + 1),
+                child: Container(
+                  height: 112,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: scheme.outline),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Icon(
+                    icons[i],
+                    size: 56,
+                    color: scheme.primary,
+                    semanticLabel: names[i],
+                  ),
                 ),
               ),
             ),

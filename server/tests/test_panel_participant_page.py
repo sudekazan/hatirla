@@ -1,9 +1,9 @@
 import re
 from datetime import time
 
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 
-from app.models import AuditLog, Device, Participant, StudySession, Trial
+from app.models import AuditLog, Device, Participant, StudySession, TaskRun, Trial
 from app.security import hash_pin, verify_pin
 from tests.factories import add_device, add_participant, add_session, add_user, auth, enroll
 from tests.panel_helpers import csrf_from, login_as
@@ -37,6 +37,59 @@ def test_page_shows_info_device_and_sessions(client, db):
         assert text in html, text
     assert "Cihazı iptal et" in html
     assert client.get("/panel/katilimci/k7m4qx").status_code == 200
+
+
+def _add_trials(db, session, *per_run: int) -> None:
+    for n in per_run:
+        run = TaskRun(
+            session_id=session.id, task="flanker", set_id="v1-s01-flanker",
+            started_at=session.started_at, interrupted=False, restarted=False,
+        )
+        run.trials = [
+            Trial(trial_index=i, phase="test", stimulus={}, timed_out=False) for i in range(n)
+        ]
+        db.add(run)
+    db.commit()
+
+
+def _session_table(html: str) -> list[list[str]]:
+    body = html.split('id="oturumlar"')[1].split("<tbody>")[1].split("</tbody>")[0]
+    return [re.findall(r"<td[^>]*>(.*?)</td>", row, re.S) for row in body.split("<tr>")[1:]]
+
+
+def test_page_shows_trial_counts_and_totals(client, db):
+    me = login_as(client, db)
+    p = _participant(db, me)
+    device = add_device(db, p)
+    _add_trials(db, add_session(db, p, device, 0), 5)
+    _add_trials(db, add_session(db, p, device, 1), 3, 4)
+    add_session(db, p, device, 2)
+    html = client.get(URL).text
+    assert [row[4] for row in _session_table(html)] == ["5", "7", "0"]
+    assert "Toplam: 3 oturum, 12 deneme" in html
+
+
+def test_trial_counts_do_not_add_queries_per_session(client, db):
+    me = login_as(client, db)
+    p = _participant(db, me)
+    device = add_device(db, p)
+
+    def queries() -> int:
+        seen = []
+        listener = lambda *a: seen.append(a[2])  # noqa: E731
+        event.listen(client.app.state.engine, "before_cursor_execute", listener)
+        try:
+            assert client.get(URL).status_code == 200
+        finally:
+            event.remove(client.app.state.engine, "before_cursor_execute", listener)
+        return len(seen)
+
+    _add_trials(db, add_session(db, p, device, 0), 1)
+    one = queries()
+    for i in range(1, 6):
+        _add_trials(db, add_session(db, p, device, i), 1, 1)
+    assert one > 0
+    assert queries() == one
 
 
 def test_page_without_device(client, db):

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block baslik %}Hatırla: gizlilik metni{% endblock %}
+{% block main_class %}sayfa metin{% endblock %}
+{% block content %}
+<h1>Hatırla: gizlilik metni</h1>
+<p>Hatırla, Bandırma Onyedi Eylül Üniversitesi Yazılım Mühendisliği Bölümü'nde yapılan bir bitirme projesidir. Dört kısa görevle bellek, dikkat ve tepki süresini ölçer. <strong>Hatırla tanı koymaz</strong> ve kullanana sonuç göstermez.</p>
+<p>Bu sürüm deneme içindir: proje ekibi ve değerlendirme jürisi kullanır, hastalarla ya da katılımcılarla çalışma yapılmaz.</p>
+
+<h2>Toplanmayan bilgiler</h2>
+<p>Ad, T.C. kimlik numarası, telefon numarası, adres, fotoğraf, ses, konum ve rehber toplanmaz. Uygulamayı kullanan kişiye ad yerine rastgele bir katılımcı kodu verilir. Kamera yalnızca bu kodun QR'ını okutmak içindir; görüntü kaydedilmez ve gönderilmez.</p>
+<p>Uygulamada reklam, izleme ve üçüncü taraf analiz aracı yoktur. Hatırlatmalar telefonun kendisinde kurulur.</p>
+
+<h2>Uygulamanın gönderdiği bilgiler</h2>
+<ul>
+  <li><strong>Kayıt:</strong> katılımcı kodu, telefonun modeli, işletim sistemi ve sürümü, uygulama sürümü.</li>
+  <li><strong>Oturum:</strong> rastgele oturum kimliği, oturumun sırası, tarihi, başlama ve bitiş saati, telefonun saat dilimi, önceki oturumdan bu yana geçen gün, tamamlanıp tamamlanmadığı ve seçilen günlük hatırlatma saati.</li>
+  <li><strong>Sorular:</strong> uyku, yorgunluk ve test sırasında yalnız olup olmadığı.</li>
+  <li><strong>Görevler:</strong> hangi görev olduğu, görev setinin adı ve sürümü, görevin yarıda kesilip kesilmediği ya da yeniden başlatılıp başlatılmadığı.</li>
+  <li><strong>Her deneme:</strong> denemenin sırası ve görevin hangi bölümü olduğu, ekranda gösterilenler, verilen yanıt, yanıtın doğru olup olmadığı, gösterilme ve dokunma anı, tepki süresi, sürenin dolup dolmadığı.</li>
+  <li><strong>Ekran ölçümü:</strong> ekran yenileme hızı, kareler arasındaki süre ve ölçülen kare sayısı.</li>
+</ul>
+
+<h2>Panelde ve sunucuda tutulan bilgiler</h2>
+<ul>
+  <li><strong>Araştırmacının girdiği:</strong> yaş, cinsiyet, eğitim yılı, grup, MoCA puanı ve klinik HBB tanısı (son ikisi isteğe bağlıdır).</li>
+  <li><strong>Katılımcı kaydı:</strong> oluşturulma zamanı ve oluşturan panel kullanıcısı, çalışmadaki durumu, ilk günlük oturumun tarihi, araştırmacı PIN'inin özeti.</li>
+  <li><strong>Telefon:</strong> cihaz anahtarının özeti, telefonun kayıt zamanı, son bağlantı zamanı ve iptal zamanı.</li>
+  <li><strong>Her oturum için:</strong> hangi telefondan geldiği, sunucuya ulaşma ve son güncellenme zamanı.</li>
+  <li><strong>Panel kullanıcıları:</strong> e-posta adresi, parolanın özeti, yetkisi, hesabın açık olup olmadığı, hatalı giriş sayısı ve kilitlenme zamanı.</li>
+  <li><strong>İşlem kaydı:</strong> panelde yapılan işlem, zamanı, işlemi yapan, işlemin yapıldığı hesap ya da katılımcı kodu.</li>
+</ul>
+<p>Parola, PIN ve cihaz anahtarının kendisi sunucuda saklanmaz, yalnızca özeti (tek yönlü dönüştürülmüş hâli) saklanır. IP adresi veritabanına yazılmaz; çok sık deneme yapılmasını önlemek için sunucunun belleğinde tutulur ve bağlantı hatası olursa sunucunun hata günlüğünde görünebilir. Panel, girişi hatırlamak için bir çerez kullanır; bu sayfa çerez kullanmaz.</p>
+
+<h2>Bilgiler ne için kullanılır, nerede durur?</h2>
+<p>Bilgiler yalnızca bu projenin ölçümlerini hesaplamak, raporunu göstermek ve uygulamayı denemek için kullanılır. Türkiye'deki bir sunucuda durur ve oraya şifreli bağlantıyla (HTTPS) gönderilir. Yalnızca panel hesabı olan kişiler ve sunucuyu yöneten proje sahibi görebilir. Satılmaz, başka bir kuruluşla paylaşılmaz.</p>
+<p>Uygulama TestFlight ya da Google Play'den kurulursa Apple ve Google, kurulum ve çökme bilgilerini kendi koşullarına göre toplayabilir.</p>
+
+<h2>Bilgiler nasıl silinir?</h2>
+<ul>
+  <li><strong>Telefondan:</strong> 14 günlük süre bitince ve bütün oturumlar gönderilmişse, son oturumdan 7 gün sonra uygulama açıldığında oturum kayıtları telefondan silinir. Araştırmacı menüsündeki “Bu telefondaki kaydı sil” seçeneği, gönderilmemiş oturum yoksa bu kayıtları ve cihaz anahtarını hemen siler.</li>
+  <li><strong>Sunucudan:</strong> Kaydınızı oluşturan araştırmacıdan isteyin. Yönetici, katılımcıyı ve bütün ölçümlerini kalıcı olarak siler. İşlem kaydında yalnızca rastgele kod ve silme zamanı gibi işlem satırları kalır.</li>
+</ul>
+
+<h2>İletişim</h2>
+<p>Sorularınızı <a href="https://github.com/sudekazan/hatirla/issues">projenin GitHub sayfasına</a> yazabilirsiniz. O sayfa herkese açıktır; katılımcı kodunuzu, adınızı ya da sağlık bilginizi yazmayın.</p>
+<p class="ipucu">Son güncelleme: 27 Aralık 2026</p>
+{% endblock %}
