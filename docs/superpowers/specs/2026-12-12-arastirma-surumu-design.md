@@ -735,7 +735,7 @@ Ayrıntılar [Adım 5b planındadır](../plans/2026-12-27-adim-5b-dogrulama.md).
 - **Dağıtım yalnızca testtir:** TestFlight dahili test ve Play dahili test. Herkese açık yayın yoktur.
 - **Yalnızca telefon:** iPad desteği kapatıldı; ölçümler tablette denenmedi.
 - **Herkese açık gizlilik sayfası** (`/gizlilik`) eklendi. Metni, toplanan alanlarla testte karşılaştırılır.
-- **Bölüm 14'teki şifreli disk ve gece yedeği sunucuda kurulu değildir.** Katılımcı verisi toplanmadığı için ertelendi; gizlilik sayfası bunları vaat etmez. Gerçek veri toplanacaksa önce bunlar kurulur.
+- **Bölüm 14'teki şifreli disk ve gece yedeği ertelendi**, çünkü katılımcı verisi toplanmıyor. Gizlilik sayfası bunları vaat etmez. Gerçek veri toplanacaksa önce bunlar kurulur.
 
 ### Belgeyi yazanın verdiği kararlar (kontrol et)
 1. ~~Alt alan adı~~ → `hatirla.sudenurkazan.com.tr` (Sudenur onayladı)

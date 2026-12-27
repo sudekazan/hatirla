@@ -7,7 +7,16 @@ import pytest
 from pydantic import BaseModel
 
 from app.api.schemas import EnrollRequest, SessionUpload
-from app.models import AuditLog, Device, Participant, User
+from app.models import (
+    AuditLog,
+    CalibrationResult,
+    Device,
+    Participant,
+    StudySession,
+    TaskRun,
+    Trial,
+    User,
+)
 
 
 @pytest.fixture
@@ -35,6 +44,19 @@ def test_page_loads_nothing_from_outside(page):
     outside = set(re.findall(r"https?://[^\"'\s<]+", page.text))
     assert outside == {"https://github.com/sudekazan/hatirla/issues"}
     assert "@" not in page.text
+
+
+def test_ip_claim_is_limited_to_what_the_server_does(page):
+    # Vekil sunucu hata günlüğüne istemci adresini yazabilir; "hiç kaydedilmez" denemez.
+    text = plain(page.text)
+    assert "ip adresi veritabanına yazılmaz" in text
+    assert "hata günlüğünde" in text
+
+
+def test_refresh_rate_is_described_where_it_is_measured(page):
+    # Uygulama yenileme hızını kayıtta değil, kurulumdaki ekran ölçümüyle gönderir.
+    items = [plain(i) for i in re.findall(r"<li>.*?</li>", page.text, re.S)]
+    assert ["ekran ölçümü:" in i for i in items if "ekran yenileme hızı" in i] == [True]
 
 
 def test_page_says_it_is_not_a_diagnosis(page):
@@ -104,6 +126,14 @@ ON_SERVER = {
         "last_seen_at": "son bağlantı zamanı",
         "revoked_at": "iptal zamanı",
     },
+    StudySession: {
+        "device_id": "hangi telefondan geldiği",
+        "received_at": "sunucuya ulaşma",
+        "updated_at": "son güncellenme zamanı",
+    },
+    TaskRun: {},
+    Trial: {"trial_index": "denemenin sırası"},
+    CalibrationResult: {},
     User: {
         "email": "e-posta adresi",
         "password_hash": "parolanın özeti",
@@ -123,6 +153,10 @@ ON_SERVER = {
 TECHNICAL = {
     Participant: {"id", "creation_form_id", "is_demo"},
     Device: {"id", "participant_id"},
+    StudySession: {"id", "participant_id"},
+    TaskRun: {"id", "session_id"},
+    Trial: {"id", "task_run_id"},
+    CalibrationResult: {"id", "session_id"},
     User: {"id", "created_at"},
     AuditLog: {"id", "participant_id", "created_at"},
 }

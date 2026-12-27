@@ -61,7 +61,7 @@ void main() {
   test('version is ready for the stores', () {
     expect(
       read('pubspec.yaml'),
-      contains(RegExp(r'^version: 1\.0\.0\+1$', multiLine: true)),
+      contains(RegExp(r'^version: 1\.0\.0\+[1-9]\d*$', multiLine: true)),
     );
   });
 

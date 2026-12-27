@@ -36,8 +36,23 @@ cd mobile
 flutter pub get
 ```
 
-Aynı sürüm mağazaya iki kez yüklenemez. **İlk yüklemeden sonraki her yüklemede** `mobile/pubspec.yaml` dosyasındaki
-`version: 1.0.0+1` satırında `+` işaretinden sonraki sayı bir artırılır (`1.0.0+2`, `1.0.0+3` …) ve repoya gönderilir.
+Aynı sürüm mağazaya iki kez yüklenemez. **İlk yüklemede bu bölümün kalanını atlayın.** Sonraki her yüklemede yapı numarası
+bir artırılır. Dosyayı açın:
+
+```bash
+nano pubspec.yaml
+```
+
+`version: 1.0.0+1` satırında yalnızca `+` işaretinden sonraki sayıyı bir artırın (`1.0.0+2`, sonra `1.0.0+3` …).
+Kaydetmek için Ctrl+O, Enter; çıkmak için Ctrl+X. Sonra repoya gönderin:
+
+```bash
+git commit -m "Yapi numarasi artirildi" -- pubspec.yaml
+```
+
+```bash
+git push
+```
 
 ## 1. Android imza anahtarı (yalnızca bir kez)
 
@@ -147,12 +162,19 @@ APK kurulumu ek onay ve bekleme isteyebilir.
 
 T2 denemesinden **önce** yapılır.
 
-1. Eski uygulamada araştırmacı menüsünü açın: **Bekleyen gönderim 0** olmalı ve "gönderilemedi" satırı olmamalı.
-   Değilse **Şimdi gönder**'e dokunun. Sıfır olmadan uygulamayı silmeyin; gönderilmemiş oturum kaybolur.
-2. Menüden **Bu telefondaki kaydı sil**'e dokunun.
-3. **Samsung:** eski uygulamayı kaldırın, sonra Play'den kurun (imzası farklı olduğu için üstüne kurulmaz).
+**Araştırmacı menüsü nasıl açılır?** Menü yazısızdır ve görünmez: ana ekranın **sağ üst köşesine 5 saniye basılı tutun**, sonra araştırmacı PIN'ini yazın.
+PIN yalnızca katılımcı oluşturulunca bir kez gösterilir; o anda not edin. Unutulduysa paneldeki katılımcı sayfasından
+**Yeni PIN üret**, sonra telefonu internete bağlayıp uygulamayı yeniden açın.
+
+1. Telefon internetteyken eski uygulamada araştırmacı menüsünü açın.
+2. **Bekleyen gönderim** 0 değilse **Şimdi gönder**'e dokunun. "Gönderilemedi" satırı varsa
+   **Başarısızları yeniden dene**'ye dokunun.
+3. **Bu telefondaki kaydı sil**'e dokunun. Uygulama "gönderilmemiş oturum var" derse yarım kalmış bir oturum vardır:
+   aynı gün içindeyseniz oturumu bitirin, değilse uygulamayı kapatıp internet açıkken yeniden açın ve bir daha deneyin.
+   **Kayıt silinmeden uygulamayı kaldırmayın;** gönderilmemiş oturum kaybolur.
+4. **Samsung:** eski uygulamayı kaldırın, sonra Play'den kurun (imzası farklı olduğu için üstüne kurulmaz).
    **iPhone:** eski uygulamayı kaldırın, sonra TestFlight'tan kurun.
-4. Panelde yeni katılımcı oluşturup yeni uygulamayla kaydolun.
+5. Panelde yeni katılımcı oluşturun, PIN'i not edin, yeni uygulamayla kaydolun.
 
 ## 6. Mağaza metinleri
 
