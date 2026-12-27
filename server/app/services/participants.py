@@ -1,12 +1,13 @@
 """Katılımcılar ve cihazları."""
 
+import uuid
 from datetime import date, datetime, time
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import Device, Participant, StudySession, User
+from app.models import Device, Participant, StudySession, TaskRun, Trial, User
 from app.models.choices import GROUPS, SEXES
 from app.security import hash_pin, new_participant_code, new_pin, normalize_code
 from app.services.audit import log_action
@@ -141,6 +142,18 @@ def get_visible(db: Session, user: User, raw_code: str) -> Participant | None:
 def progress_of(p: Participant, today: date) -> ParticipantProgress:
     facts = [SessionFact(s.session_index, s.local_date, s.completed) for s in p.sessions]
     return compute_progress(facts, status=p.status, session1_date=p.session1_date, today=today)
+
+
+def trial_counts(db: Session, p: Participant) -> dict[uuid.UUID, int]:
+    """Oturum başına deneme sayısı; denemesi olmayan oturum sözlükte yoktur."""
+    rows = db.execute(
+        select(TaskRun.session_id, func.count(Trial.id))
+        .join(StudySession, StudySession.id == TaskRun.session_id)
+        .join(Trial, Trial.task_run_id == TaskRun.id)
+        .where(StudySession.participant_id == p.id)
+        .group_by(TaskRun.session_id)
+    )
+    return dict(rows.tuples().all())
 
 
 # --- Panel işlemleri. Her biri denetim kaydını eylemle aynı işlemde yazar ve commit eder. ---

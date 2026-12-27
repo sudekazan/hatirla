@@ -24,6 +24,7 @@ from app.services.participants import (
     progress_of,
     reset_pin,
     revoke_device,
+    trial_counts,
     update_settings,
     visible_participants,
     withdraw,
@@ -173,7 +174,11 @@ def _page(
     status: int = 200,
 ):
     sessions = sorted(p.sessions, key=lambda s: s.session_index)
-    rows = [(s, device_local_time(s.started_at, s.tz_offset_minutes)) for s in sessions]
+    counts = trial_counts(db, p)
+    rows = [
+        (s, device_local_time(s.started_at, s.tz_offset_minutes), counts.get(s.id, 0))
+        for s in sessions
+    ]
     return render(
         request,
         user,
@@ -182,6 +187,7 @@ def _page(
             "p": p,
             "device": active_device(db, p),
             "session_rows": rows,
+            "trial_total": sum(counts.values()),
             "errors": errors or {},
             "values": values or {},
         },

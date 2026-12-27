@@ -207,6 +207,33 @@ class SessionStore {
     ];
   }
 
+  /// Oturum başına deneme sayısı ve gönderim durumu, oturum sırasıyla.
+  Future<List<SessionCount>> sessionCounts() async {
+    final rows = await db.rawQuery(
+      'SELECT s.session_index, s.local_date, s.completed, s.upload_state, '
+      's.upload_error, COUNT(t.run_id) AS n FROM sessions s '
+      'LEFT JOIN task_runs r ON r.session_id = s.id '
+      'LEFT JOIN trials t ON t.run_id = r.id '
+      'GROUP BY s.id ORDER BY s.session_index',
+    );
+    return [
+      for (final r in rows)
+        SessionCount(
+          index: r['session_index']! as int,
+          localDate: LocalDate.parse(r['local_date']! as String),
+          completed: r['completed'] == 1,
+          trials: r['n']! as int,
+          state: switch (r['upload_state']) {
+            'pending' => UploadState.pending,
+            'sent' => UploadState.sent,
+            'failed' => UploadState.failed,
+            _ => UploadState.open,
+          },
+          error: r['upload_error'] as String?,
+        ),
+    ];
+  }
+
   /// Oturumu sunucunun `SessionUpload` biçimine çevirir.
   Future<Map<String, Object?>> uploadPayload(String id) async {
     final s = (await db.query(

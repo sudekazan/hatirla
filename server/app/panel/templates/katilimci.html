@@ -60,16 +60,17 @@
     <thead>
       <tr>
         <th scope="col">Oturum</th><th scope="col">Tarih</th><th scope="col">Saat</th><th scope="col">Durum</th>
-        <th scope="col" class="sayi">Uyku</th><th scope="col" class="sayi">Yorgunluk</th><th scope="col">Tek başına</th>
+        <th scope="col" class="sayi">Deneme</th><th scope="col" class="sayi">Uyku</th><th scope="col" class="sayi">Yorgunluk</th><th scope="col">Tek başına</th>
       </tr>
     </thead>
     <tbody>
-      {% for s, local_time in session_rows %}
+      {% for s, local_time, trials in session_rows %}
       <tr>
         <td>{{ s.session_index | oturum_adi }}</td>
         <td>{{ s.local_date | tarih }}</td>
         <td>{{ local_time }}</td>
         <td>{{ "Tamamlandı" if s.completed else "Yarım" }}</td>
+        <td class="sayi">{{ trials }}</td>
         <td class="sayi">{{ s.sleep if s.sleep is not none else "—" }}</td>
         <td class="sayi">{{ s.fatigue if s.fatigue is not none else "—" }}</td>
         <td>{% if s.alone is none %}—{% elif s.alone %}Evet{% else %}Hayır{% endif %}</td>
@@ -78,7 +79,8 @@
     </tbody>
   </table>
   </div>
-  <p class="ipucu">Saatler telefonun kendi saatiyle gösterilir.</p>
+  <p>Toplam: {{ session_rows | length }} oturum, {{ trial_total }} deneme</p>
+  <p class="ipucu">Deneme sayısına alıştırma ve kalibrasyon da girer; telefondaki “Kayıt sayıları” ekranıyla aynı olmalıdır. Saatler telefonun kendi saatiyle gösterilir.</p>
   {% else %}
   <div class="kart kart-genis"><p>Henüz oturum yok.</p></div>
   {% endif %}

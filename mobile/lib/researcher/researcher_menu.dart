@@ -9,6 +9,7 @@ import '../protocol/protocol.dart';
 import '../rt/rt_clock.dart';
 import '../setup/setup_screen.dart' show formatHm, nextFiveMinutes;
 import 'pin.dart';
+import 'record_counts_screen.dart';
 import 'rt_validation_screen.dart';
 
 Future<TimeOfDay?> _showTimePicker(BuildContext context, TimeOfDay initial) =>
@@ -329,6 +330,12 @@ class _ResearcherMenuState extends State<ResearcherMenu> {
                   Icons.cloud_upload,
                   'Şimdi gönder',
                   _sendNow,
+                ),
+                action(
+                  const Key('record-counts'),
+                  Icons.format_list_numbered,
+                  'Kayıt sayıları',
+                  () => _open((_) => RecordCountsScreen(store: app.sessions)),
                 ),
                 if (info.summary.failed.isNotEmpty)
                   action(
