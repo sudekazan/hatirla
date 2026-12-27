@@ -77,6 +77,24 @@ docker compose -f <compose-dosyası> exec hatirla python -m app.cli create-parti
 Kod ve PIN'i bir kâğıda not edin; repoya, ekran görüntüsüne ya da mesaja koymayın.
 Sunucu kurulumunun ayrıntıları için: [../deploy/KURULUM.md](../deploy/KURULUM.md)
 
+## Uçtan uca test
+
+`e2e/calistir.sh`, uygulamanın gerçek veri katmanını (telefondaki veritabanı, gönderim
+kuyruğu, API istemcisi) bilgisayarda açılan gerçek sunucuya karşı çalıştırır. 16 oturum
+gönderir; bu sırada 3 gün internet yoktur, bir oturumun cevabı kaybolur, bir oturumda
+sunucu 503 verir. Sonra telefondaki ve sunucudaki kayıtları alan alan karşılaştırır,
+panelden raporu, PDF'i ve dışa aktarımı açar.
+
+Boş bir PostgreSQL veritabanı gerekir (adında `e2e` geçmelidir, **içi silinir**):
+
+```bash
+createdb hatirla_e2e
+```
+
+```bash
+mobile/e2e/calistir.sh
+```
+
 ## Telefon değiştirme
 
 Katılımcı telefonunu değiştirirse eski telefonun kaydı sunucuda iptal edilir,
@@ -128,4 +146,5 @@ lib/notifications/  günlük hatırlatmalar
 lib/audio/          sesli yönergeler
 lib/researcher/     PIN ile açılan araştırmacı menüsü
 test/               birim, ekran ve 14 günlük bütünleşik testler
+e2e/                gerçek sunucuyla uçtan uca test
 ```

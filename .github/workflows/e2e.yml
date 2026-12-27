@@ -1,0 +1,50 @@
+name: e2e
+
+on:
+  push:
+    paths:
+      - "server/**"
+      - "mobile/**"
+      - ".github/workflows/e2e.yml"
+  pull_request:
+    paths:
+      - "server/**"
+      - "mobile/**"
+      - ".github/workflows/e2e.yml"
+
+jobs:
+  # Uygulamanin gercek veri katmani, gercek sunucuya ve gercek veritabanina karsi.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hatirla
+          POSTGRES_PASSWORD: hatirla
+          POSTGRES_DB: hatirla_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hatirla -d hatirla_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+      - name: PDF kitaplıkları
+        run: >-
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
+      - name: Paketleri kur
+        run: pip install -e 'server[dev]'
+      - run: cd mobile && flutter pub get
+      - name: Uçtan uca test
+        run: mobile/e2e/calistir.sh
