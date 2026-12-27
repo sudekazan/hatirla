@@ -113,6 +113,16 @@ void main() {
       expect(project, contains('developmentRegion = tr;'));
     });
 
+    test('every permission text Apple asks for is present', () {
+      expect(valueOf(plist, 'NSCameraUsageDescription'), isNotEmpty);
+      // flutter_zxing, image_picker'ı getirir; uygulama fotoğraf seçtirmez ama
+      // App Store açıklama yoksa paketi geri çevirir (hata 90683).
+      expect(
+        valueOf(plist, 'NSPhotoLibraryUsageDescription'),
+        contains('fotoğraflarınıza erişmez'),
+      );
+    });
+
     test('only iPhone is supported', () {
       expect(
         RegExp('TARGETED_DEVICE_FAMILY = "([^"]+)";')

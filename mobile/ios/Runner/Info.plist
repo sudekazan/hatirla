@@ -12,6 +12,8 @@
 	<string>Hatırla</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Katılımcı kodunun QR'ını okutmak için kamera kullanılır.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Hatırla fotoğraflarınıza erişmez. Bu açıklama, QR okuyucu kitaplığında kullanılmayan bir fotoğraf seçme özelliği bulunduğu için zorunludur.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

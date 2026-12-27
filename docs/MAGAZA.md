@@ -68,22 +68,14 @@ ve bir parola yöneticisine kaydedin.
 **Yedek:** `hatirla-yukleme.jks` dosyasını ve parolayı iki ayrı yerde saklayın (örneğin parola yöneticisi ve bir USB bellek).
 Dosya kaybolursa Play Console'dan anahtar sıfırlama istenir; bu günler sürebilir.
 
-Şimdi uygulamaya anahtarın yerini yazın (`mobile` klasöründeyken):
+Şimdi uygulamaya anahtarın yerini yazın (`mobile` klasöründeyken). "Parola:" deyince aynı parolayı yazıp Enter'a basın;
+ekranda görünmez:
 
 ```bash
-nano android/key.properties
+read -s "P?Parola: " && printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=yukleme\nkeyPassword=%s\n' "$HOME/hatirla-yukleme.jks" "$P" "$P" > android/key.properties; unset P
 ```
 
-Açılan ekrana şu dört satırı yazın. `KULLANICI` yerine Mac kullanıcı adınız, `PAROLA` yerine az önceki parola gelir:
-
-```
-storeFile=/Users/KULLANICI/hatirla-yukleme.jks
-storePassword=PAROLA
-keyAlias=yukleme
-keyPassword=PAROLA
-```
-
-Kaydetmek için Ctrl+O, Enter; çıkmak için Ctrl+X. Dosyayı yalnızca siz okuyabilin:
+Dosyayı yalnızca siz okuyabilin:
 
 ```bash
 chmod 600 android/key.properties ~/hatirla-yukleme.jks
@@ -113,7 +105,23 @@ flutter build apk --release
 
 Çıkan dosya: `mobile/build/app/outputs/flutter-apk/app-release.apk`
 
-`key.properties eksik` hatası gelirse 1. bölümdeki dört satırı kontrol edin.
+`key.properties eksik` hatası gelirse 1. bölümdeki `Parola:` komutunu yeniden çalıştırın.
+
+### APK'yı Samsung'a kabloyla kurma
+
+Play kullanılamıyorsa asıl yol budur. Önce 5. bölümdeki gibi eski uygulamadaki kaydı silip uygulamayı kaldırın.
+
+1. Telefonda **Otomatik Engelleyici**'yi kapatın, geliştirici seçeneklerinden **USB hata ayıklama**'yı açın, kabloyu takın,
+   "USB hata ayıklamasına izin verilsin mi?" sorusuna **İzin ver** deyin.
+2. Kurun; `Success` yazmalıdır:
+
+   ```bash
+   ~/Library/Android/sdk/platform-tools/adb install ~/hatirla/mobile/build/app/outputs/flutter-apk/app-release.apk
+   ```
+
+3. **USB hata ayıklama**'yı kapatın, **Otomatik Engelleyici**'yi yeniden açın.
+
+Aynı anahtarla imzalanan yeni APK, `adb install -r` ile eskisinin üstüne kurulur; kayıtlar silinmez.
 
 ## 3. Google Play iç test
 
@@ -139,6 +147,8 @@ APK kurulumu ek onay ve bekleme isteyebilir.
 
 2. Solda **Runner** → **Signing & Capabilities** → **Team** listesinden ücretli geliştirici hesabınızı seçin.
    Bundle Identifier `com.sudekazan.hatirla` kalmalıdır. Xcode'u kapatın. Bu değişiklik repoya gönderilmez.
+   Xcode'da **Run** ya da **Build** düğmesine basmayın; "Module 'audioplayers_darwin' not found" hatası verir.
+   Derlemeyi her zaman Terminal'deki `flutter` komutu yapar.
 3. [App Store Connect](https://appstoreconnect.apple.com) → **Uygulamalar → + → Yeni Uygulama:** platform iOS, ad `Hatırla`,
    dil Türkçe, paket kimliği `com.sudekazan.hatirla`, SKU `hatirla`. "Hatırla" adı alınmışsa `Hatırla: günlük görevler` yazın;
    telefonda görünen ad değişmez.
@@ -156,7 +166,9 @@ APK kurulumu ek onay ve bekleme isteyebilir.
 7. iPhone'a App Store'dan **TestFlight** uygulamasını kurun, daveti kabul edin, Hatırla'yı yükleyin.
 
 **TestFlight sürümü 90 gün çalışır.** Sunumdan önceki 90 gün içinde yeni bir sürüm yükleyin
-(sunum mayıstaysa nisan başında).
+(sunum mayıstaysa **mart sonunda**: 90 gün haziran sonuna kadar yeter).
+Nisan 2027'den sonra Apple yalnızca Xcode 27 ile üretilen paketleri kabul edecek; o tarihten sonra yükleme gerekirse önce
+Xcode güncellenmelidir.
 
 ## 5. Telefonlardaki eski uygulamadan geçiş
 
