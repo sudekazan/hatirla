@@ -58,7 +58,91 @@ void main() {
     });
   });
 
+  test('version is ready for the stores', () {
+    expect(
+      read('pubspec.yaml'),
+      contains(RegExp(r'^version: 1\.0\.0\+1$', multiLine: true)),
+    );
+  });
+
+  group('Android release', () {
+    final gradle = read('android/app/build.gradle.kts');
+
+    test('no template notes are left', () {
+      expect(gradle, isNot(contains('TODO')));
+    });
+
+    test('signing comes from key.properties, which stays out of git', () {
+      expect(gradle, contains('rootProject.file("key.properties")'));
+      expect(
+        read('android/.gitignore'),
+        contains(RegExp(r'^key\.properties$', multiLine: true)),
+      );
+    });
+
+    test('notification icon is a white silhouette kept in release builds', () {
+      const res = 'android/app/src/main/res';
+      final icon = read('$res/drawable/ic_notification.xml');
+      expect(
+        RegExp('fillColor="([^"]+)"').allMatches(icon).map((m) => m[1]).toSet(),
+        {'#FFFFFFFF'},
+      );
+      expect(read('$res/raw/keep.xml'), contains('@drawable/ic_notification'));
+      expect(
+        read('lib/notifications/reminder_scheduler.dart'),
+        contains("AndroidInitializationSettings('ic_notification')"),
+      );
+    });
+  });
+
   group('iOS', () {
+    final plist = read('ios/Runner/Info.plist');
+    final project = read('ios/Runner.xcodeproj/project.pbxproj');
+
+    /// `<key>`den sonraki değer: `<string>x</string>` için `x`, `<false/>` için `false`.
+    String? valueOf(String text, String key) {
+      final m = RegExp(
+        '<key>$key</key>\\s*<(?:string>([^<]*)</string|(true|false)/)>',
+      ).firstMatch(text);
+      return m?[1] ?? m?[2];
+    }
+
+    test('app language and export answer are set', () {
+      expect(valueOf(plist, 'CFBundleDevelopmentRegion'), 'tr');
+      expect(valueOf(plist, 'ITSAppUsesNonExemptEncryption'), 'false');
+      expect(project, contains('developmentRegion = tr;'));
+    });
+
+    test('only iPhone is supported', () {
+      expect(
+        RegExp('TARGETED_DEVICE_FAMILY = "([^"]+)";')
+            .allMatches(project)
+            .map((m) => m[1])
+            .toSet(),
+        {'1'},
+      );
+    });
+
+    test('privacy manifest is bundled and declares no tracking', () {
+      final manifest = read('ios/Runner/PrivacyInfo.xcprivacy');
+      expect(valueOf(manifest, 'NSPrivacyTracking'), 'false');
+      expect(
+        RegExp('<string>(NSPrivacyCollectedDataType(?!Purpose)[^<]+)</string>')
+            .allMatches(manifest)
+            .map((m) => m[1])
+            .toSet(),
+        {
+          'NSPrivacyCollectedDataTypeHealth',
+          'NSPrivacyCollectedDataTypeUserID',
+          'NSPrivacyCollectedDataTypeOtherDiagnosticData',
+        },
+      );
+      final resources = project
+          .split('/* Begin PBXResourcesBuildPhase section */')[1]
+          .split('/* End PBXResourcesBuildPhase section */')[0];
+      expect(resources, contains('PrivacyInfo.xcprivacy in Resources'));
+    });
+
     test('documents folder holding the database is excluded from backup', () {
       final delegate = read('ios/Runner/AppDelegate.swift');
       expect(delegate, contains('.documentDirectory'));
@@ -66,10 +150,10 @@ void main() {
     });
   });
 
-  test('CI builds the Android app', () {
-    expect(
-      read('../.github/workflows/mobile.yml'),
-      contains('flutter build apk'),
-    );
+  test('CI builds both apps', () {
+    final ci = read('../.github/workflows/mobile.yml');
+    expect(ci, contains('flutter build apk'));
+    expect(ci, contains('flutter build appbundle'));
+    expect(ci, contains('flutter build ios'));
   });
 }

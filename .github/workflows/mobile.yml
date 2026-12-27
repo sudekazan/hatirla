@@ -25,10 +25,75 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+      # AGP 9 icin JDK 21 gerekir.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
+      - run: flutter pub get
       - run: flutter build apk --debug
-      # Release derlemesi lintVital denetimini de calistirir (AGP 9 icin JDK 21 gerekir).
+      # key.properties yokken: hata ayiklama anahtariyla. lintVital denetimi de calisir.
       - run: flutter build apk --release
+      - name: Yarım key.properties anlaşılır hata verir, parolayı yazmaz
+        run: |
+          printf 'storeFile=yok.jks\nstorePassword=gizli-parola\n' > android/key.properties
+          if (cd android && ./gradlew help) > cikti.txt 2>&1; then
+            echo "Derleme durmalıydı"; exit 1
+          fi
+          grep "key.properties eksik: keyAlias, keyPassword" cikti.txt
+          ! grep "gizli-parola" cikti.txt
+      # Gercek anahtar yalnizca Sudenur'un bilgisayarindadir; burada tek kullanimlik bir anahtar uretilir.
+      - name: Geçici anahtarla mağaza paketi
+        run: |
+          pass=$(openssl rand -hex 16)
+          echo "::add-mask::$pass"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/gecici.jks" -storepass "$pass" -keypass "$pass" \
+            -alias gecici -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Hatirla gecici anahtar"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=gecici\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/gecici.jks" "$pass" "$pass" > android/key.properties
+          flutter build appbundle --release
+          flutter build apk --release
+      - name: İmza ve bildirim simgesi
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          "$tools/apksigner" verify --print-certs "$apk" | tee imza.txt
+          grep "CN=Hatirla gecici anahtar" imza.txt
+          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | grep "CN=Hatirla gecici anahtar"
+          "$tools/aapt2" dump resources "$apk" | grep "drawable/ic_notification"
+
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Uygulama paketinin içeriği
+        run: |
+          app=build/ios/iphoneos/Runner.app
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
+          read_key() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
+          test "$(read_key CFBundleShortVersionString)" = "1.0.0"
+          test "$(read_key CFBundleDevelopmentRegion)" = "tr"
+          test "$(read_key ITSAppUsesNonExemptEncryption)" = "false"
+          test "$(read_key UIDeviceFamily:0)" = "1"
+          ! read_key UIDeviceFamily:1
