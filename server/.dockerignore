@@ -5,3 +5,7 @@ __pycache__
 *.pyc
 *.egg-info
 build
+# Analiz sonuclari (kisi duzeyinde veri)
+sonuc*/
+**/tablolar
+**/grafikler

@@ -5,6 +5,7 @@ analizler hangisinden geldiğini bilmez. Eksik değer `NaN`'dır.
 """
 
 import zipfile
+import zlib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -58,6 +59,12 @@ def _read_tables(path: Path, names: Iterable[str]) -> dict[str, pd.DataFrame]:
         return tables
 
 
+# zlib.error ve EOFError: bozuk içerik; RuntimeError: şifreli ZIP; diğerleri: ZIP değil ya da tablolar farklı
+UNREADABLE = (
+    OSError, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, KeyError, AttributeError, ValueError,
+)  # fmt: skip
+
+
 def _start_hour(sessions: pd.DataFrame) -> pd.Series:
     utc = pd.to_datetime(sessions.started_at_utc, format="ISO8601", utc=True)
     local = utc + pd.to_timedelta(pd.to_numeric(sessions.tz_offset_minutes), unit="min")
@@ -75,5 +82,7 @@ def read_export(path: Path, *, demo: bool = False) -> Dataset:
         sessions = sessions.merge(t["session_metrics"], on=[CODE, "session_index"], validate="one_to_one")
         sessions = sessions[sessions[CODE].isin(people[CODE])]
         return make_dataset(people, sessions, simulated=demo)
-    except (OSError, zipfile.BadZipFile, KeyError, AttributeError, ValueError) as error:
+    except FileNotFoundError as error:
+        raise DatasetError(f"{path.name} bulunamadı.") from error
+    except UNREADABLE as error:
         raise DatasetError(f"{path.name} okunamadı: panelden indirilen bir dışa aktarım ZIP'i değil.") from error

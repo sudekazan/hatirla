@@ -44,7 +44,7 @@ python -m analysis.run zip hatirla-veri-20270220.zip --out sonuc
 python -m analysis.run sim --out sonuc
 ```
 
-Klasörde `sonuclar.html` (tarayıcıda açılır), `tablolar/` (CSV) ve `grafikler/` (PNG, 300 dpi) oluşur. Dolu bir klasörün üstüne yazılmaz. Grup karşılaştırmaları her grupta en az 10, diğerleri toplam en az 10 kişi ister; yetmezse sayfada "Hesaplanmadı" ve nedeni yazar.
+Klasörde `sonuclar.html` (tarayıcıda açılır), `tablolar/` (CSV) ve `grafikler/` (PNG, 300 dpi) oluşur. Dolu bir klasörün üstüne yazılmaz. `tablolar/kisiler.csv` kişi düzeyinde veri içerir; klasör bu yüzden git'e eklenmez, elle de eklemeyin. Grup karşılaştırmaları her grupta en az 10, diğerleri toplam en az 10 kişi ister; yetmezse sayfada "Hesaplanmadı" ve nedeni yazar.
 
 Paketin bilinen etkiyi bulduğunu, etki yokken uydurmadığını sınamak için (4 çekirdekte yaklaşık 15 dakika):
 

@@ -6,10 +6,10 @@ Ana belge Bölüm 13 ve öneri metnindeki T4 hedefi için sonuç notu. **Buradak
 
 - Tarih: 2026-12-27.
 - Kod: `adim-5-analiz` dalı, `f7bdd0a`.
-- Her çalışma için bilgisayarda 52 kişi üretildi: 26'sı "sağlıklı", 26'sı "HBB" gibi davranıyor. Herkesin 14 günlük bütün denemeleri telefonun gönderdiği biçimde üretildi ve panel raporundaki ölçüm koduyla (`metrics.py`) ölçüldü.
+- Her çalışma için bilgisayarda 52 kişi üretildi: 26'sı "sağlıklı", 26'sı "HBB" gibi davranıyor. Kişilerin katıldıkları her günün bütün denemeleri telefonun gönderdiği biçimde üretildi ve panel raporundaki ölçüm koduyla (`metrics.py`) ölçüldü.
 - 1000 çalışmada iki grup arasına öğrenme eğimi farkı (d = 0,8) kondu. 1000 çalışmada iki grup aynıydı.
 - Her çalışmada tasarımdaki karma etkili model kuruldu; oturum × grup etkileşiminin p değeri 0,05'ten küçükse "fark bulundu" sayıldı.
-- Geçme ölçütü hesaptan önce belirlendi (Adım 5a planı, karar 23) ve değiştirilmedi.
+- Geçme ölçütü bu hesaptan önce belirlendi (Adım 5a planı, karar 23) ve değiştirilmedi. Ölçüt yazılırken 400'er çalışmalık bir deneme yapılmıştı ve sonucu biliniyordu (güç %87,5, yanlış pozitif %4,8).
 
 ## Simüle grupların özellikleri (varsayım)
 
@@ -22,6 +22,8 @@ Bu değerler kodu sınamak için seçildi; literatürden ya da hastalardan gelme
 | Oklu dikkat tepki süresi | 660 ± 60 ms | +40 ms |
 | Tepki süresinin kişi içi standart sapması | 60 ± 15 ms | +25 ms |
 | MoCA | 26 ± 2 | −4,5 |
+
+Gecikmeli doğru olasılığı 0,7 × başlangıç değerinden başlar ve aynı miktarda artar. Seçimli tepki, oklu dikkatten 200 ms hızlıdır ve oynaklığı onun 0,7 katıdır. MoCA, kişinin öğrenme artışıyla bağlantılı üretilir (grubunun ortalamasından her 0,1 fazla artış için 0,8 puan); bu yüzden simüle sonuç sayfasındaki MoCA ilişkileri kısmen baştan konmuştur.
 
 Uyku ve yorgunluk doğru yanıtı ve tepki süresini etkiler. Kişilerin yaklaşık %10'u oturum 6–13 arasında bırakır; herkes 0–3 gün kaçırır. Artış farkı −0,197, grup başına 5000 kişilik ayrı bir simülasyonda ölçülen eğimde d = −0,798 verdi.
 
@@ -38,8 +40,8 @@ Simüle veri: 1000 + 1000 çalışma (etkili + etkisiz), grup başına 26 kişi.
 
 | Diğer etkiler | Sonuç |
 |---|---|
-| Oklu dikkat değişkenliğindeki grup farkını bulma | %95,0 |
-| Aynı testte yanlış pozitif oranı | %4,7 |
+| Oklu dikkat değişkenliğindeki grup farkını bulma (düzeltmesiz p) | %95,0 |
+| Aynı testte yanlış pozitif oranı (düzeltmesiz p) | %4,7 |
 | Yorgunluk katsayısının ortalaması (simülasyona konan: −0,096) | −0,094 |
 | Çözülemeyen model | 0 |
 
@@ -47,6 +49,7 @@ Simüle veri: 1000 + 1000 çalışma (etkili + etkisiz), grup başına 26 kişi.
 
 - **Güç**, farkın gerçekten olduğu çalışmaların kaçında bulunduğudur. Bu sayı yalnızca yukarıdaki varsayımlar için geçerlidir; gerçek hastalarda fark daha küçük ya da daha büyük olabilir.
 - **Yanlış pozitif oranı**, fark yokken "var" denen çalışmaların payıdır; 0,05 eşiğiyle %5 olması beklenir.
+- **Düzeltmesiz p:** sonuç sayfasında dört değişkenlik testi Holm ile düzeltilir; buradaki iki satırda düzeltme yoktur.
 - **Yorgunluk katsayısı**, simülasyona konan etkinin modelle geri bulunduğunu gösterir.
 
 ## Sınırlılıklar
@@ -63,4 +66,4 @@ Simüle veri: 1000 + 1000 çalışma (etkili + etkisiz), grup başına 26 kişi.
 python -m analysis.verify --studies 1000 --jobs 4 --out sinama.md
 ```
 
-Tohumlar sabittir; aynı kod aynı sonucu verir.
+Tohumlar sabittir; aynı kod ve aynı kitaplık sürümleri aynı sonucu verir. Kullanılan sürümler: Python 3.12.3, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, statsmodels 0.15.0, scikit-learn 1.10.0.

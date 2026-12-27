@@ -130,3 +130,28 @@ def test_constant_outcome(cohort):
     result = stats.h1(ds)[0]
     assert result.converged is False
     assert result.interaction is None and result.group is None and result.covariates == {}
+
+
+def _ten_per_group():
+    return cohort_dataset(make_cohort(1, per_group=10), STIMULI)
+
+
+def test_extra_analysis_does_not_hide_the_main_one():
+    """Biri oturum 1'den sonra bırakırsa gecikmeli modelde 9 kişi kalır; asıl analiz yine yapılır."""
+    ds = _ten_per_group()
+    s = ds.sessions
+    ds = replace(ds, sessions=s[(s.participant_code != "SIM001") | (s.session_index == 1)])
+    main, log, delayed = stats.h1(ds)
+    assert main.interaction is not None and log.interaction is not None and main.n_people == 20
+    assert delayed.interaction is None and delayed.n_people == 19
+    assert "sağlıklı: 9, HBB: 10" in delayed.reason and main.reason is None
+
+
+def test_h2_keeps_measures_with_enough_people():
+    ds = _ten_per_group()
+    lost = ds.sessions.participant_code == "SIM001"
+    ds = replace(ds, sessions=ds.sessions.assign(choice_sd_ms=ds.sessions.choice_sd_ms.mask(lost)))
+    results = {r.outcome: (r, p) for r, p in stats.h2(ds)}
+    assert results["flanker_sd_ms"][0].group is not None and results["choice_cv"][0].group is not None
+    missing, p_holm = results["choice_sd_ms"]
+    assert missing.group is None and p_holm is None and "en az 10" in missing.reason

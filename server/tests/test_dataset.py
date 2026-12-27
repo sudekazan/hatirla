@@ -110,7 +110,7 @@ def test_bad_file(tmp_path, content):
 
 
 def test_missing_file(tmp_path):
-    with pytest.raises(DatasetError, match="yok.zip"):
+    with pytest.raises(DatasetError, match="yok.zip bulunamadı"):
         read_export(tmp_path / "yok.zip")
 
 
@@ -123,3 +123,26 @@ def test_app_does_not_import_stats():
     root = Path(__file__).parents[1]
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=root)
     assert out.stdout.strip() == "[]", out.stderr
+
+
+def _damaged(db, user, tmp_path, *, encrypted: bool) -> Path:
+    """Gerçek bir dışa aktarımın bozulmuş kopyası."""
+    add_participant(db, user, code="K7M4QX")
+    file = _save(db, tmp_path)
+    data = bytearray(file.read_bytes())
+    with zipfile.ZipFile(file) as archive:
+        info = archive.getinfo("participants.csv")
+    if encrypted:
+        data[data.index(b"PK\x01\x02") + 8] |= 1  # merkezi dizindeki şifre işareti
+        data[info.header_offset + 6] |= 1
+    else:
+        start = info.header_offset + 30 + len(info.filename)
+        data[start : start + 4] = b"\xff" * 4
+    file.write_bytes(data)
+    return file
+
+
+@pytest.mark.parametrize("encrypted", [False, True])
+def test_damaged_or_encrypted_file(db, user, tmp_path, encrypted):
+    with pytest.raises(DatasetError, match="dışa aktarım"):
+        read_export(_damaged(db, user, tmp_path, encrypted=encrypted))

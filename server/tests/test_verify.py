@@ -36,6 +36,7 @@ def test_verify_command(tmp_path, capsys):
     assert main(["--studies", "4", "--jobs", "2", "--out", str(out)]) == 0
     text = out.read_text(encoding="utf-8")
     assert "Simüle veri" in text and "Güç" in text and "Yanlış pozitif" in text and "4 + 4" in text
+    assert "düzeltmesiz" in text  # sonuç sayfasındaki H2'den farklı olarak Holm uygulanmaz
     assert "Ölçüt tutmadı" in text  # dört çalışmada oran 0,25'in katıdır; %3,5–%6,5 aralığına giremez
     assert "4 + 4" in capsys.readouterr().out
 

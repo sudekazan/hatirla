@@ -56,6 +56,7 @@ class MixedResult:
     group: Estimate | None  # hbb − saglikli, dönemin ortasında
     covariates: dict[str, Estimate]
     converged: bool
+    reason: str | None = None  # model hiç kurulmadıysa nedeni
 
 
 # --- Küçük hesaplar ---
@@ -172,20 +173,32 @@ def fit_mixed(sessions: pd.DataFrame, outcome: str, *, time: Time = "linear") ->
     )
 
 
+def _fit_or_reason(sessions: pd.DataFrame, outcome: str, *, time: Time = "linear") -> MixedResult:
+    """Verisi yetmeyen model diğerlerini engellemesin: tahmin yerine neden döner."""
+    try:
+        return fit_mixed(sessions, outcome, time=time)
+    except NotEnoughData as reason:
+        rows = sessions.dropna(subset=[outcome, *COVARIATES])
+        dropped = len(sessions) - len(rows)
+        return MixedResult(outcome, time, rows[CODE].nunique(), len(rows), dropped, None, None, {}, False, str(reason))
+
+
 def h1(ds: Dataset) -> list[MixedResult]:
     """Öğrenme. İlki asıl analizdir (anlık doğru sayısı); diğer ikisi ek analizdir."""
     table = model_table(ds)
     return [
         fit_mixed(table, "immediate_correct"),
-        fit_mixed(table, "immediate_correct", time="log"),
-        fit_mixed(table[table.session_index >= 2], "delayed_correct"),
+        _fit_or_reason(table, "immediate_correct", time="log"),
+        _fit_or_reason(table[table.session_index >= 2], "delayed_correct"),
     ]
 
 
 def h2(ds: Dataset) -> list[tuple[MixedResult, float | None]]:
     """Kişi içi değişkenlik; grup farkının p değerleri Holm ile düzeltilir."""
     table = model_table(ds)
-    results = [fit_mixed(table, outcome) for outcome in VARIABILITY]
+    results = [_fit_or_reason(table, outcome) for outcome in VARIABILITY]
+    if all(r.reason for r in results):
+        raise NotEnoughData(results[0].reason)
     return list(zip(results, holm([r.group.p if r.group else None for r in results]), strict=True))
 
 
@@ -224,12 +237,24 @@ def person_table(ds: Dataset) -> pd.DataFrame:
     return table
 
 
-def effect_sizes(ds: Dataset) -> dict[str, float | None]:
-    """Kişi düzeyindeki ölçümlerde Cohen d (hbb − saglikli)."""
-    people = person_table(ds)
+@dataclass(frozen=True)
+class EffectSize:
+    metric: str
+    n_healthy: int  # bu ölçümde verisi olan kişi
+    n_impaired: int
+    d: float | None
+
+
+def effect_sizes(ds: Dataset) -> list[EffectSize]:
+    """Kişi düzeyindeki ölçümlerde Cohen d (hbb − saglikli); her grupta verisi olan 10 kişi yoksa boş."""
+    people = person_table(ds).dropna(subset=list(EFFECT_SIZES), how="all")
     _require_groups(people)
-    healthy, impaired = people[people.group == HEALTHY], people[people.group == IMPAIRED]
-    return {name: cohen_d(healthy[name], impaired[name]) for name in EFFECT_SIZES}
+    out = []
+    for name in EFFECT_SIZES:
+        healthy, impaired = (people.loc[people.group == group, name].dropna() for group in (HEALTHY, IMPAIRED))
+        enough = min(len(healthy), len(impaired)) >= MIN_PER_GROUP
+        out.append(EffectSize(name, len(healthy), len(impaired), cohen_d(healthy, impaired) if enough else None))
+    return out
 
 
 # --- H3: grupları ayırt etme ---
@@ -302,6 +327,7 @@ def h3(ds: Dataset) -> list[AucResult]:
 class IccResult:
     metric: str
     n_people: int
+    n_dropped: int  # iki haftadan birinde verisi olmayan kişi
     icc: float | None
     low: float | None
     high: float | None
@@ -311,6 +337,7 @@ class IccResult:
 @dataclass(frozen=True)
 class SlopeReliability:
     n_people: int
+    n_dropped: int
     r: float | None  # tek ve çift oturumlardan hesaplanan eğimlerin korelasyonu
     corrected: float | None  # Spearman-Brown
 
@@ -364,13 +391,14 @@ def h4(ds: Dataset) -> tuple[list[IccResult], SlopeReliability]:
         table = people[[f"{metric}_week1", f"{metric}_week2"]].dropna().to_numpy(dtype=float)
         icc = icc_consistency(table) if len(table) >= MIN_PEOPLE else None
         change = float((table[:, 1] - table[:, 0]).mean()) if len(table) else None
-        weeks.append(IccResult(metric, len(table), *(icc or (None, None, None)), change))
+        weeks.append(IccResult(metric, len(table), len(people) - len(table), *(icc or (None, None, None)), change))
 
     halves = pd.concat([_half_slopes(ds, 1), _half_slopes(ds, 0)], axis=1).dropna()
     r = None
     if len(halves) >= MIN_PEOPLE and (halves.std() > 1e-9).all():
         r = float(np.corrcoef(halves[0], halves[1])[0, 1])
-    return weeks, SlopeReliability(len(halves), r, spearman_brown(r) if r is not None and r > -1 else None)
+    corrected = spearman_brown(r) if r is not None and r > -1 else None
+    return weeks, SlopeReliability(len(halves), len(people) - len(halves), r, corrected)
 
 
 # --- MoCA ile ilişki ---
@@ -380,6 +408,7 @@ def h4(ds: Dataset) -> tuple[list[IccResult], SlopeReliability]:
 class Correlation:
     metric: str
     n_people: int
+    n_dropped: int  # MoCA'sı ya da ölçümü olmayan kişi
     rho: float | None
     p: float | None
     p_holm: float | None
@@ -387,7 +416,8 @@ class Correlation:
 
 def validity(ds: Dataset) -> list[Correlation]:
     """Ölçümlerin MoCA ile Spearman korelasyonu; p değerleri Holm ile düzeltilir."""
-    people = person_table(ds).dropna(subset=["moca_total"])
+    everyone = person_table(ds)
+    people = everyone.dropna(subset=["moca_total"])
     if len(people) < MIN_PEOPLE:
         raise NotEnoughData(f"MoCA puanı olan en az {MIN_PEOPLE} kişi gerekir (şu an {len(people)}).")
     found = []
@@ -396,6 +426,6 @@ def validity(ds: Dataset) -> list[Correlation]:
         rho = p = None
         if len(pairs) >= MIN_PEOPLE and (pairs.nunique() > 1).all():
             rho, p = map(float, sp.spearmanr(pairs.moca_total, pairs[metric]))
-        found.append((metric, len(pairs), rho, p))
+        found.append((metric, len(pairs), len(everyone) - len(pairs), rho, p))
     adjusted = holm([p for *_, p in found])
     return [Correlation(*row, p_holm) for row, p_holm in zip(found, adjusted, strict=True)]

@@ -153,10 +153,38 @@ def test_too_few_people():
 
 
 def test_effect_sizes(cohort):
-    sizes = stats.effect_sizes(cohort)
-    assert sizes["immediate_slope"] < -0.3 and sizes["flanker_sd_mean"] > 0.5
+    sizes = {r.metric: r for r in stats.effect_sizes(cohort)}
+    assert sizes["immediate_slope"].d < -0.3 and sizes["flanker_sd_mean"].d > 0.5
     people = stats.person_table(cohort)
-    expected = stats.cohen_d(
-        people.immediate_slope[people.group == "saglikli"], people.immediate_slope[people.group == "hbb"]
+    slope = people.immediate_slope
+    row = sizes["immediate_slope"]
+    assert row.d == stats.cohen_d(slope[people.group == "saglikli"], slope[people.group == "hbb"])
+    assert row.n_healthy + row.n_impaired == slope.notna().sum()
+
+
+def test_effect_size_needs_people_with_data(cohort):
+    """Kayıtlı ama verisi olmayan kişi sayılmaz."""
+    keep = [f"SIM{i:03d}" for i in (*range(1, 13), *range(61, 73))]
+    few = keep[:9] + keep[12:]
+    slopes = cohort.participants.immediate_slope_linear.where(cohort.participants.participant_code.isin(few))
+    ds = replace(
+        cohort,
+        participants=cohort.participants.assign(immediate_slope_linear=slopes),
+        sessions=cohort.sessions[cohort.sessions.participant_code.isin(keep)],
     )
-    assert sizes["immediate_slope"] == expected
+    sizes = {r.metric: r for r in stats.effect_sizes(ds)}
+    assert sizes["immediate_mean"].d is not None and sizes["immediate_mean"].n_healthy == 12
+    assert sizes["immediate_slope"].d is None and sizes["immediate_slope"].n_healthy == 9
+    with pytest.raises(stats.NotEnoughData, match="en az 10"):
+        stats.effect_sizes(replace(ds, sessions=ds.sessions.iloc[:0], participants=ds.participants.assign(
+            immediate_slope_linear=math.nan)))  # fmt: skip
+
+
+def test_people_left_out_are_counted(cohort):
+    ds = _with(_with(cohort, "SIM001", "moca_total", math.nan), "SIM002", "immediate_correct_week2", math.nan)
+    for before, after in zip(stats.validity(cohort), stats.validity(ds), strict=True):
+        assert after.n_dropped == before.n_dropped + 1
+        assert after.n_people + after.n_dropped == 120
+    weeks, slope = stats.h4(ds)
+    assert weeks[0].n_people + weeks[0].n_dropped == 120 == slope.n_people + slope.n_dropped
+    assert weeks[0].n_dropped == stats.h4(cohort)[0][0].n_dropped + 1

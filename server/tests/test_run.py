@@ -70,8 +70,8 @@ def test_sim_files(sim):
         assert data.startswith(b"\x89PNG") and width >= 1600
     tables = {p.name: list(csv.reader(p.open(encoding="utf-8"))) for p in (sim / "tablolar").iterdir()}
     assert set(tables) == {
-        "h1_ogrenme.csv", "h1_ortak_degiskenler.csv", "h2_degiskenlik.csv", "h3_ayirt_etme.csv", "h4_guvenirlik.csv", "h4_egim.csv",
-        "moca.csv", "etki_buyuklukleri.csv", "kisiler.csv",
+        "h1_ogrenme.csv", "h1_ortak_degiskenler.csv", "h2_degiskenlik.csv", "h3_ayirt_etme.csv",
+        "h4_guvenirlik.csv", "h4_egim.csv", "moca.csv", "etki_buyuklukleri.csv", "kisiler.csv",
     }  # fmt: skip
     for name, rows in tables.items():
         assert len(rows) > 1, name
@@ -142,3 +142,28 @@ def test_constant_measure_is_shown_as_unsolved(tmp_path):
     assert "Model çözülemedi: ölçüm hiç değişmiyor" in text
     row = list(csv.DictReader((tmp_path / "sonuc" / "tablolar" / "h1_ogrenme.csv").open(encoding="utf-8")))[0]
     assert row["etkilesim"] == row["etkilesim_p"] == row["grup_p"] == ""
+
+
+def test_missing_people_and_reasons_are_on_the_page(tmp_path):
+    """Eksik kişiler ve yapılamayan ek analizin nedeni sayfada görünür; asıl sonuç kaybolmaz."""
+    ds = cohort_dataset(make_cohort(1, per_group=11), STIMULI)
+    people = ds.participants.copy()
+    people.loc[people.participant_code == "SIM003", "moca_total"] = float("nan")
+    s = ds.sessions
+    stopped = s.participant_code.isin(["SIM001", "SIM002"]) & (s.session_index > 1)
+    ds = replace(ds, participants=people, sessions=s[~stopped])
+    analyse(ds, tmp_path / "sonuc")
+    _, text = _page(tmp_path / "sonuc")
+    assert "Oturum × grup etkileşimi: " in text and "Veri yetersiz" in text and "sağlıklı: 9, HBB: 11" in text
+
+    def rows(name):
+        return list(csv.DictReader((tmp_path / "sonuc" / "tablolar" / name).open(encoding="utf-8")))
+
+    assert rows("moca.csv")[0]["eksik_kisi"] == "1"
+    assert {"eksik_kisi", "kisi"} <= rows("h4_guvenirlik.csv")[0].keys() & rows("h4_egim.csv")[0].keys()
+    assert {"saglikli_kisi", "hbb_kisi"} <= rows("etki_buyuklukleri.csv")[0].keys()
+
+
+def test_output_folder_is_ignored_by_git(sim):
+    """Klasörde kişi düzeyinde veri vardır; adı ne olursa olsun herkese açık repoya girmez."""
+    assert (sim / ".gitignore").read_text() == "*\n"

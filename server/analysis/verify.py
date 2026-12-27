@@ -129,8 +129,8 @@ def report(s: Summary) -> str:
 
 | Diğer etkiler | Sonuç |
 |---|---|
-| Oklu dikkat değişkenliğindeki grup farkını bulma | {_percent(s.cv_power)} |
-| Aynı testte yanlış pozitif oranı | {_percent(s.cv_false_positive)} |
+| Oklu dikkat değişkenliğindeki grup farkını bulma (düzeltmesiz p) | {_percent(s.cv_power)} |
+| Aynı testte yanlış pozitif oranı (düzeltmesiz p) | {_percent(s.cv_false_positive)} |
 | Yorgunluk katsayısının ortalaması (simülasyona konan: {expected}) | {fatigue} |
 | Çözülemeyen model | {s.not_converged} |
 """

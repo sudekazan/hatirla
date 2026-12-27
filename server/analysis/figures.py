@@ -84,6 +84,8 @@ def variability_figure(ds: Dataset) -> Figure:
     rng = np.random.default_rng(0)  # noktalar üst üste binmesin diye yana kaydırılır
     for x, (group, style) in enumerate(GROUPS.items()):
         values = people.flanker_cv_mean[people.group == group].dropna()
+        if values.empty:
+            continue
         ax.scatter(
             x + rng.uniform(-0.16, 0.16, len(values)), values, s=42, color=style["color"], marker=style["marker"],
             edgecolors="white", linewidths=1,

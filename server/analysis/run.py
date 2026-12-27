@@ -22,7 +22,7 @@ from analysis.cohort import EFFECT, NO_EFFECT, cohort_dataset, make_cohort
 from analysis.dataset import CODE, Dataset, DatasetError, read_export
 
 PAGE = "sonuclar.html"
-NOT_SOLVED = "Model çözülemedi"
+NOT_SOLVED, TOO_FEW = "Model çözülemedi", "Veri yetersiz"
 METRICS = {  # ölçüm → (adı, ondalık basamak)
     "immediate_correct": ("Anlık doğru sayısı", 2),
     "delayed_correct": ("Gecikmeli doğru sayısı", 2),
@@ -163,11 +163,12 @@ def _scaled(cell: Scaled) -> str:
 class EstimateCell:
     estimate: stats.Estimate | None
     digits: int
+    missing: str = NOT_SOLVED  # tahmin yoksa yazılacak
 
     def shown(self) -> list[str]:
         e = self.estimate
         if e is None:
-            return [NOT_SOLVED, "—"]
+            return [self.missing, "—"]
         low, high = number(e.low, self.digits), number(e.high, self.digits)
         return [f"{number(e.value, self.digits)} ({low}; {high})", p_value(e.p)]
 
@@ -176,7 +177,12 @@ class EstimateCell:
         return [None] * 4 if e is None else [e.value, e.low, e.high, e.p]
 
 
+_PEOPLE = [Column("kisi", "Kişi"), Column("eksik_kisi", "Verisi eksik kişi")]
 _COUNTS = [Column("kisi", "Kişi"), Column("oturum", "Oturum"), Column("cikarilan", "Çıkarılan")]
+
+
+def _cell(r: stats.MixedResult, estimate: stats.Estimate | None, digits: int) -> EstimateCell:
+    return EstimateCell(estimate, digits, TOO_FEW if r.reason else NOT_SOLVED)
 
 
 def _interval(e: stats.Estimate, digits: int) -> str:
@@ -199,8 +205,10 @@ def _h1(ds: Dataset, section: Section) -> None:
         time = "oturum" if r.time == "linear" else "ln(oturum)"
         rows.append(
             [_metric(r.outcome), time, r.n_people, r.n_sessions, r.n_dropped,
-             EstimateCell(r.interaction, 3), EstimateCell(r.group, 2)]
+             _cell(r, r.interaction, 3), _cell(r, r.group, 2)]
         )  # fmt: skip
+        if r.reason:
+            section.notes.append(f"{_metric(r.outcome)}, {time}: {r.reason}")
     section.tables.append(
         Table(
             "h1_ogrenme.csv", "Asıl analiz ilk satırdır; diğer ikisi ek analizdir.",
@@ -212,7 +220,8 @@ def _h1(ds: Dataset, section: Section) -> None:
     if main.covariates:
         section.tables.append(
             Table(
-                "h1_ortak_degiskenler.csv", "Asıl modelde ortak değişkenlerin etkisi (bir birim artış başına doğru sayısı)",
+                "h1_ortak_degiskenler.csv",
+                "Asıl modelde ortak değişkenlerin etkisi (bir birim artış başına doğru sayısı)",
                 [Column("degisken", "Değişken"), EstimateColumn("etki", "Etki")],
                 [[COVARIATES[name], EstimateCell(e, 3)] for name, e in main.covariates.items()],
             )
@@ -232,8 +241,10 @@ def _h2(ds: Dataset, section: Section) -> None:
         digits = METRICS[r.outcome][1]
         rows.append(
             [_metric(r.outcome), r.n_people, r.n_sessions, r.n_dropped,
-             EstimateCell(r.group, digits), p_holm, EstimateCell(r.interaction, digits + 1)]
+             _cell(r, r.group, digits), p_holm, _cell(r, r.interaction, digits + 1)]
         )  # fmt: skip
+        if r.reason:
+            section.notes.append(f"{_metric(r.outcome)}: {r.reason}")
         if r.group is not None:
             section.findings.append(
                 f"{_metric(r.outcome)}, grup farkı: {number(r.group.value, digits)} {_interval(r.group, digits)}; "
@@ -266,7 +277,7 @@ def _h3(ds: Dataset, section: Section) -> None:
     section.tables.append(
         Table(
             "h3_ayirt_etme.csv", "AUC 1 kusursuz ayırt etme, 0,5 yazı tura demektir.",
-            [Column("model", "Model"), Column("kisi", "Kişi"), Column("cikarilan", "Verisi eksik kişi"),
+            [Column("model", "Model"), *_PEOPLE,
              Column("auc", "AUC", _num(2)), Column("auc_alt", "%95 GA alt", _num(2)),
              Column("auc_ust", "%95 GA üst", _num(2))],
             [[MODELS[r.name], r.n_people, r.n_dropped, r.auc, r.low, r.high] for r in results],
@@ -294,17 +305,18 @@ def _h4(ds: Dataset, section: Section) -> None:
     section.tables += [
         Table(
             "h4_guvenirlik.csv", "Hafta 1 ve hafta 2 ortalamalarının tutarlılığı, ICC(3,1)",
-            [Column("olcum", "Ölçüm"), Column("kisi", "Kişi"), Column("icc", "ICC", _num(2)),
+            [Column("olcum", "Ölçüm"), *_PEOPLE, Column("icc", "ICC", _num(2)),
              Column("icc_alt", "%95 GA alt", _num(2)), Column("icc_ust", "%95 GA üst", _num(2)),
              Column("degisim", "Hafta 2 − hafta 1", _scaled)],
-            [[_metric(r.metric), r.n_people, r.icc, r.low, r.high, Scaled(r.mean_change, METRICS[r.metric][1])]
+            [[_metric(r.metric), r.n_people, r.n_dropped, r.icc, r.low, r.high,
+              Scaled(r.mean_change, METRICS[r.metric][1])]
              for r in weeks],
         ),
         Table(
             "h4_egim.csv", "Öğrenme eğiminin güvenirliği",
-            [Column("kisi", "Kişi"), Column("korelasyon", "Tek–çift korelasyonu", _num(2)),
+            [*_PEOPLE, Column("korelasyon", "Tek–çift korelasyonu", _num(2)),
              Column("duzeltilmis", "Spearman-Brown", _num(2))],
-            [[slope.n_people, slope.r, slope.corrected]],
+            [[slope.n_people, slope.n_dropped, slope.r, slope.corrected]],
         ),
     ]  # fmt: skip
     section.pictures.append(
@@ -320,9 +332,9 @@ def _moca(ds: Dataset, section: Section) -> None:
     section.tables.append(
         Table(
             "moca.csv", "Spearman korelasyonu",
-            [Column("olcum", "Ölçüm"), Column("kisi", "Kişi"), Column("rho", "rho", _num(2)),
+            [Column("olcum", "Ölçüm"), *_PEOPLE, Column("rho", "rho", _num(2)),
              Column("p", "p", p_value), Column("p_holm", "p (Holm)", p_value)],
-            [[_metric(r.metric), r.n_people, r.rho, r.p, r.p_holm] for r in stats.validity(ds)],
+            [[_metric(r.metric), r.n_people, r.n_dropped, r.rho, r.p, r.p_holm] for r in stats.validity(ds)],
         )
     )  # fmt: skip
 
@@ -330,9 +342,12 @@ def _moca(ds: Dataset, section: Section) -> None:
 def _effects(ds: Dataset, section: Section) -> None:
     section.tables.append(
         Table(
-            "etki_buyuklukleri.csv", "Cohen d (HBB − sağlıklı), kişi ortalamalarından",
-            [Column("olcum", "Ölçüm"), Column("d", "d", _num(2))],
-            [[_metric(name), d] for name, d in stats.effect_sizes(ds).items()],
+            "etki_buyuklukleri.csv",
+            "Cohen d (HBB − sağlıklı), kişi ortalamalarından; "
+            f"her grupta verisi olan en az {stats.MIN_PER_GROUP} kişi yoksa boş",
+            [Column("olcum", "Ölçüm"), Column("saglikli_kisi", "Sağlıklı kişi"), Column("hbb_kisi", "HBB kişi"),
+             Column("d", "d", _num(2))],
+            [[_metric(r.metric), r.n_healthy, r.n_impaired, r.d] for r in stats.effect_sizes(ds)],
         )
     )  # fmt: skip
 
@@ -386,6 +401,8 @@ def analyse(ds: Dataset, out: Path, *, notes: Sequence[str] = ()) -> None:
     sections = _sections(ds)
     (out / "tablolar").mkdir(parents=True)
     (out / "grafikler").mkdir()
+    # kisiler.csv kişi düzeyinde veridir; klasör git'e hiç eklenmesin (repo herkese açık).
+    (out / ".gitignore").write_text("*\n")
 
     people = stats.person_table(ds).reset_index()
     _write_csv(out / "tablolar" / "kisiler.csv", list(people.columns), people.astype(object).values.tolist())
@@ -456,7 +473,8 @@ def _load(args: argparse.Namespace) -> tuple[Dataset, list[str]]:
     people = make_cohort(args.seed, NO_EFFECT if args.no_effect else EFFECT, per_group=args.per_group)
     notes = [
         "Buradaki kişiler bilgisayarda üretildi, gerçek kişi değildir. Grupların özellikleri varsayımdır; "
-        "literatürden ya da hastalardan gelmez. Sayfa yalnızca analiz kodunun çalıştığını gösterir."
+        "literatürden ya da hastalardan gelmez. MoCA puanları öğrenmeyle bağlantılı üretildi. "
+        "Sayfa yalnızca analiz kodunun çalıştığını gösterir."
     ]
     if args.no_effect:
         notes.append("Bu kohortta iki grup arasında fark konmadı; bulunan her fark rastlantıdır.")
