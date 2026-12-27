@@ -47,6 +47,7 @@ include = ["app*", "analysis*", "tools*"]
 
 [tool.setuptools.package-data]
 app = ["panel/templates/*.html", "panel/static/*"]
+analysis = ["*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
