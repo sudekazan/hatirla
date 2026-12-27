@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="tr" class="pdf-kok">
+<head>
+  <meta charset="utf-8">
+  <title>Hatırla raporu {{ r.participant.code }}</title>
+  <style>{{ css | safe }}</style>
+</head>
+<body class="pdf" data-kod="{{ r.participant.code }}" data-tarih="{{ r.generated_at | tarih }}" data-ornek="{{ DEMO_LABEL if r.is_demo else '' }}">
+{% include "rapor_govde.html" %}
+</body>
+</html>

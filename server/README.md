@@ -37,6 +37,14 @@ python3 -m venv .venv
 pip install -e '.[dev]'
 ```
 
+PDF raporu için Pango kitaplıkları ve DejaVu yazı tipi gerekir (Docker imajında hazırdır):
+
+```bash
+sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
+```
+
+Mac'te: `brew install pango`.
+
 ### 3. Testleri çalıştır
 
 ```bash

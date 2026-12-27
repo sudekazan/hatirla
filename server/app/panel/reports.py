@@ -1,17 +1,18 @@
-"""Panel: katılımcı raporu."""
+"""Panel: katılımcı raporu (ekran ve PDF)."""
 
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import User
-from app.panel.auth import current_user
+from app.panel.auth import current_user, templates
 from app.panel.charts import report_charts
-from app.panel.common import device_local_time, render
+from app.panel.common import DEMO_LABEL, SEX_LABELS, device_local_time, render
 from app.panel.participants import no_store
+from app.panel.pdf import html_to_pdf, panel_css
 from app.services.audit import log_action
 from app.services.participants import get_visible
 from app.services.report import build_report
@@ -44,3 +45,23 @@ def report_page(
     log_action(db, user=user, action="view_report", participant=context["r"].participant)
     db.commit()
     return no_store(response)
+
+
+@router.get("/katilimci/{code}/rapor.pdf")
+def report_pdf(code: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    context = _report_context(db, user, code)
+    participant = context["r"].participant
+    html = templates.get_template("rapor_pdf.html").render(
+        context, css=panel_css(), DEMO_LABEL=DEMO_LABEL, SEX_LABELS=SEX_LABELS
+    )
+    content = html_to_pdf(html)
+    log_action(db, user=user, action="download_pdf", participant=participant)
+    db.commit()
+    filename = f"hatirla-rapor-{participant.code}.pdf"
+    return no_store(
+        Response(
+            content,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    )

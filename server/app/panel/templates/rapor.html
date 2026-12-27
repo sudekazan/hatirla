@@ -2,6 +2,7 @@
 {% block stil %}<link rel="stylesheet" href="/panel/static/rapor.css">{% endblock %}
 {% block content %}
 <div class="dugme-grubu rapor-dugmeleri yazdirma-yok">
+  <a class="dugme dugme-birincil" href="/panel/katilimci/{{ r.participant.code }}/rapor.pdf">PDF indir</a>
   <a class="dugme dugme-ikincil" href="/panel/katilimci/{{ r.participant.code }}">Katılımcıya dön</a>
 </div>
 {% include "rapor_govde.html" %}
