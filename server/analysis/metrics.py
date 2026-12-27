@@ -200,6 +200,7 @@ _WEEKLY: dict[str, Callable[[SessionMetrics], float | None]] = {
     "choice_cv": lambda s: s.choice and s.choice.cv,
     "span_longest": lambda s: s.span and s.span.longest,
 }
+WEEKLY_METRICS = tuple(_WEEKLY)
 
 
 def _weekly(sessions: Sequence[SessionMetrics]) -> dict[str, tuple[float | None, float | None]]:

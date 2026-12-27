@@ -99,12 +99,12 @@ def _session_row(s: StudySession) -> SessionRow:
     )
 
 
-def _ordered(p: Participant) -> list[StudySession]:
+def ordered_sessions(p: Participant) -> list[StudySession]:
     return sorted(p.sessions, key=lambda s: s.session_index)
 
 
 def to_session_rows(p: Participant) -> tuple[SessionRow, ...]:
-    return tuple(_session_row(s) for s in _ordered(p))
+    return tuple(_session_row(s) for s in ordered_sessions(p))
 
 
 def _simple_rt(session: StudySession) -> RtMetrics | None:
@@ -138,7 +138,7 @@ def _device(p: Participant, sessions: Sequence[StudySession]) -> Device | None:
 
 def build_report(db: Session, p: Participant, *, now: datetime) -> ReportData:
     load_for_report(db, [p])
-    sessions = _ordered(p)
+    sessions = ordered_sessions(p)
     daily = [s for s in sessions if 1 <= s.session_index <= LAST_DAILY]
     calibrated = next((s for s in reversed(sessions) if s.calibration is not None), None)
     return ReportData(
