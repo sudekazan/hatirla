@@ -22,7 +22,7 @@ DEMO_DEVICE_MODEL = "Örnek telefon (simüle)"
 DAILY_TIME = {p.name: time(p.start_hour, 0) for p in DEMO_PROFILES}
 
 
-def _create_one(db: Session, profile: Profile, stimuli: dict[int, dict], *, by: User, last_date: date) -> Participant:
+def create_demo_participant(db: Session, profile: Profile, stimuli: dict[int, dict], *, by: User, last_date: date) -> Participant:
     uploads = []
     for body in simulate_sessions(profile, stimuli, last_date=last_date):
         body["id"] = str(uuid.uuid4())  # aynı profil başka bir kullanıcı için de yazılabilsin
@@ -77,7 +77,7 @@ def create_demo(db: Session, *, created_by: User, today: date) -> list[tuple[Par
     created: list[tuple[Participant, str]] = []
     try:
         for profile in DEMO_PROFILES:
-            participant = _create_one(db, profile, stimuli, by=created_by, last_date=today - timedelta(days=1))
+            participant = create_demo_participant(db, profile, stimuli, by=created_by, last_date=today - timedelta(days=1))
             created.append((participant, profile.name))
     except BaseException:
         # Her oturum ayrı kaydedildiği için yarım kalan örnekler elle geri alınır.

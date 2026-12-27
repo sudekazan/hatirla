@@ -1,0 +1,24 @@
+/* Katılımcı raporu: ekranda panel.css'e, PDF'te kendi sayfasına eklenir. */
+.rapor-dugmeleri { margin-bottom: 1.5rem; }
+.rapor-baslik { margin-bottom: 1rem; }
+.rapor-baslik h1 { margin: 0 0 0.25rem; }
+.rapor-baslik p { margin: 0; color: #44403c; }
+.rapor-uyari {
+  margin: 0 0 2rem;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  background: #ffffff;
+  border: 1px solid #44403c;
+  border-left-width: 4px;
+  border-radius: 6px;
+}
+/* Dar ekranda grafik küçülmek yerine yana kaydırılır; yazıları okunur kalır. */
+.grafik-kutu { max-width: 48rem; margin: 0 0 1rem; overflow-x: auto; background: #ffffff; border: 1px solid #d6d3d1; border-radius: 8px; }
+.grafik { display: block; width: 100%; min-width: 34rem; height: auto; }
+.bolum > .bilgi-izgara, .bolum > .ipucu { margin-bottom: 1rem; }
+.bolum .tablo-kutu + .tablo-kutu { margin-top: 1rem; }
+.bolum .tablo-kutu + .ipucu { margin-top: 0.75rem; }
+.rapor-tablo caption { padding: 0.75rem 1rem 0.5rem; font-weight: 600; text-align: left; }
+.rapor-tablo th, .rapor-tablo td { padding: 0.375rem 0.75rem; text-align: right; font-variant-numeric: tabular-nums; }
+.rapor-tablo th { vertical-align: bottom; }
+.rapor-tablo th:first-child, .rapor-tablo td:first-child { text-align: left; }

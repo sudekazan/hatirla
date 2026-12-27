@@ -3,7 +3,10 @@
 {% block content %}
 <div class="baslik-satiri">
   <h1>Katılımcı <span class="kod">{{ p.code }}</span></h1>
-  <a class="dugme dugme-ikincil" href="/panel/">Katılımcılara dön</a>
+  <div class="dugme-grubu yazdirma-yok">
+    <a class="dugme dugme-birincil" href="/panel/katilimci/{{ p.code }}/rapor">Raporu aç</a>
+    <a class="dugme dugme-ikincil" href="/panel/">Katılımcılara dön</a>
+  </div>
 </div>
 {% if p.is_demo %}<p class="ornek-serit">{{ DEMO_LABEL }}</p>{% endif %}
 {% if errors.get('genel') %}<p class="uyari" role="alert">{{ errors['genel'] }}</p>{% endif %}

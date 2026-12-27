@@ -1,5 +1,6 @@
 """Panel sayfaları için ortak yardımcılar: şablon gösterme, bildirim, etiketler, tarih biçimleri."""
 
+import math
 from datetime import UTC, date, datetime, timedelta
 
 from fastapi import Request
@@ -73,6 +74,22 @@ def _oturum_adi(index: int) -> str:
     return "Kurulum" if index == 0 else str(index)
 
 
+def format_number(value: float | None, digits: int = 0, signed: bool = False) -> str:
+    """Ondalık virgüllü sayı; boş ya da sonlu olmayan değer "—"."""
+    if value is None or not math.isfinite(value):
+        return "—"
+    rounded = round(value, digits)
+    sign = "−" if rounded < 0 else ("+" if signed and rounded > 0 else "")
+    return sign + f"{abs(rounded):.{digits}f}".replace(".", ",")
+
+
+def format_percent(value: float | None) -> str:
+    """0–1 arasındaki oranı tam yüzde olarak yazar."""
+    return "—" if value is None or not math.isfinite(value) else f"%{format_number(100 * value)}"
+
+
 templates.env.filters["tarih"] = _tarih
 templates.env.filters["saat"] = _saat
 templates.env.filters["oturum_adi"] = _oturum_adi
+templates.env.filters["sayi"] = format_number
+templates.env.filters["yuzde"] = format_percent
