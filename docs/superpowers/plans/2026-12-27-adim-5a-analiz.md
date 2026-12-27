@@ -89,7 +89,7 @@ Tablonun devamı: Gecikmeli hatırlama başlangıcı anlığın 0,7 katıdır, a
 
 ---
 
-### Görev 1: Ortak tablolar, `Dataset` ve ZIP okuma
+### Task 1: Ortak tablolar, `Dataset` ve ZIP okuma
 
 **Dosyalar:**
 - Oluştur: `server/analysis/tables.py`, `server/analysis/dataset.py`, `server/tests/test_dataset.py`
@@ -116,7 +116,7 @@ Tablonun devamı: Gecikmeli hatırlama başlangıcı anlığın 0,7 katıdır, a
 - [ ] **Adım 4: Çalıştır** — bütün sunucu testleri geçer.
 - [ ] **Adım 5: Commit** — `Analiz: disa aktarimi okuma`
 
-### Görev 2: İki gruplu simülasyon
+### Task 2: İki gruplu simülasyon
 
 **Dosyalar:**
 - Oluştur: `server/analysis/cohort.py`, `server/tests/test_cohort.py`
@@ -143,7 +143,7 @@ Tablonun devamı: Gecikmeli hatırlama başlangıcı anlığın 0,7 katıdır, a
 - [ ] **Adım 4: Çalıştır** — bütün sunucu testleri geçer.
 - [ ] **Adım 5: Commit** — `Analiz: iki gruplu simulasyon`
 
-### Görev 3: H1 ve H2 modelleri
+### Task 3: H1 ve H2 modelleri
 
 **Dosyalar:** Oluştur: `server/analysis/stats.py`, `server/tests/test_stats_models.py`
 
@@ -168,7 +168,7 @@ Tablonun devamı: Gecikmeli hatırlama başlangıcı anlığın 0,7 katıdır, a
 - [ ] **Adım 4: Çalıştır** — bütün sunucu testleri geçer, test çıktısında uyarı yoktur.
 - [ ] **Adım 5: Commit** — `Analiz: ogrenme ve degiskenlik modelleri`
 
-### Görev 4: H3, H4 ve ölçüt geçerliği
+### Task 4: H3, H4 ve ölçüt geçerliği
 
 **Dosyalar:** Değiştir: `server/analysis/stats.py`; oluştur: `server/tests/test_stats_reliability.py`
 
@@ -194,7 +194,7 @@ Tablonun devamı: Gecikmeli hatırlama başlangıcı anlığın 0,7 katıdır, a
 - [ ] **Adım 4: Çalıştır** — bütün sunucu testleri geçer.
 - [ ] **Adım 5: Commit** — `Analiz: siniflandirma, guvenirlik ve MoCA`
 
-### Görev 5: Komut, tablolar ve grafikler
+### Task 5: Komut, tablolar ve grafikler
 
 **Dosyalar:** Oluştur: `server/analysis/run.py`, `server/analysis/figures.py`, `server/analysis/sonuclar.html` (Jinja2 şablonu; `pyproject`'te `package-data`), `server/tests/test_run.py`
 
@@ -216,7 +216,7 @@ Sayfanın sırası: başlık, "Simüle veri" etiketi (ve kohortsa karar 15'in il
 - [ ] **Adım 4: Çalıştır** — bütün sunucu testleri geçer; `sim` çıktısı tarayıcıda açılıp ekran görüntüsüyle, dört PNG tek tek gözle kontrol edilir.
 - [ ] **Adım 5: Commit** — `Analiz: sonuc sayfasi, tablolar ve grafikler`
 
-### Görev 6: Doğrulama (T4) ve belgeler
+### Task 6: Doğrulama (T4) ve belgeler
 
 **Dosyalar:** Oluştur: `server/analysis/verify.py`, `server/tests/test_verify.py`, `docs/validation/analysis-simulation.md`; değiştir: `README.md`, `server/README.md`, ana tasarım belgesi (Bölüm 20'ye "Adım 5 güncellemesi" notu)
 
