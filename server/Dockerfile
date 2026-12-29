@@ -14,8 +14,11 @@ RUN apt-get update \
 RUN useradd --create-home --shell /usr/sbin/nologin app
 
 WORKDIR /srv
+# Sürümler kilit dosyasından gelir; aynı koddan her derlemede aynı paketler kurulur.
+COPY requirements.txt /srv/
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 COPY . /srv
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir --no-deps .
 
 USER app
 EXPOSE 8000
