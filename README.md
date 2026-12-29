@@ -1,52 +1,24 @@
 # Hatırla
 
-**Dijital kısa testlerle bilişsel bozulma taraması — araştırma sürümü**
+**60 yaş ve üzeri, tanı almamış kişilerin bilişsel performansındaki 14 günlük değişimi evde, günde yaklaşık 5 dakikalık testlerle ölçen araştırma uygulaması.**
 
 > ⚠️ **Hatırla bir tanı aracı değildir.** Ölçümler henüz klinik olarak doğrulanmamıştır. Uygulama "risk yüksek/düşük" gibi bir yorum yapmaz ve katılımcıya sonuç göstermez.
 
-Bu repo, Bandırma Onyedi Eylül Üniversitesi Yazılım Mühendisliği Bölümü bitirme projesi kapsamında geliştirilmektedir.
+## Durum
 
-## Ne yapar?
+Bandırma Onyedi Eylül Üniversitesi Yazılım Mühendisliği bitirme projesi (Aralık 2026 – Mayıs 2027). Sunucu, mobil uygulama, dört görev, doktor paneli ve analiz paketi tamamlandı. Telefonlarda son deneme ve mağaza test sürümleri sürüyor; bitirme raporu ve sunum Mayıs'ta.
 
-Hatırla, 60 yaş ve üzeri, **henüz tanı almamış** kişilerin evde **14 gün boyunca, günde yaklaşık 5 dakika** kullandığı bir mobil uygulamadır. Uygulamadaki dört kısa görev okuma ya da rakam bilgisi gerektirmez. Yönergeler sesli ve görsel olarak verilir.
+Bağlantılar: [gizlilik sayfası](https://hatirla.sudenurkazan.com.tr/gizlilik) · [tasarım belgesi](docs/superpowers/specs/2026-12-12-arastirma-surumu-design.md) · [sunum sırası](docs/DEMO.md)
 
-| Görev | Ölçtüğü alan |
-|---|---|
-| Nesne–konum eşleştirme | İlişkisel / epizodik bellek |
-| Oklu dikkat | Seçici dikkat, dikkat dağıtıcıları bastırma |
-| Seçimli tepki süresi | İşlem hızı |
-| Uzamsal bellek dizisi | Görsel-uzamsal çalışma belleği |
+## Görünüm
 
-Tek seferlik bir puan yerine kişinin 14 gün içindeki değişimi ölçülür:
+![Uygulama ekranları: ana ekran, nesne–konum, oklu dikkat, seçimli tepki süresi, uzamsal dizi](docs/gorseller/uygulama.png)
 
-- **Öğrenme eğrisi:** Kişi aynı görevi tekrarladıkça ne kadar gelişiyor?
-- **Tepki süresi değişkenliği:** Tepkileri denemeden denemeye ne kadar tutarlı?
+Soldan sağa: ana ekran ve dört görev. Görevler okuma ya da rakam bilgisi gerektirmez, yönergeler seslidir. Sırasıyla ilişkisel belleği, seçici dikkati, işlem hızını ve görsel-uzamsal çalışma belleğini ölçerler.
 
-Uyku ve yorgunluk her oturumdan önce iki kısa soruyla kaydedilir.
+![Doktor panelinde örnek katılımcının raporu](docs/gorseller/panel-rapor.png)
 
-**Sonuçları kim görür?** Doktor ya da araştırmacı, web panelinden katılımcının 14 günlük ölçümlerini ve grafiklerini görür ve PDF rapor olarak indirir. Rapor, "bu kişi ileri incelemeye gönderilmeli mi?" kararına yardımcı olmak içindir, tanı koymaz.
-
-## Proje aşamaları
-
-| Aşama | Zaman | İçerik |
-|---|---|---|
-| **Bitirme projesi** | Aralık 2026 – Mayıs 2027 | Uygulama, doktor paneli, analiz kodu ve teknik doğrulama |
-
-Katılımcılarla çalışma yapılmaz. Uygulama geliştiricinin ve danışmanın telefonlarında denenir; panelde ve sunumda örnek ve simüle veri gösterilir.
-
-## Durum ve yol haritası
-
-| Adım | Zaman | İçerik | Durum |
-|---|---|---|---|
-| 0. Hazırlık | Aralık | Repo, tasarım belgesi, öneri metni revizyonu | Tamamlandı |
-| 1. Sunucu temeli | Aralık – Ocak | Veri modeli, mobil API, panel girişi, sunucu kurulumu | Tamamlandı |
-| 2. Mobil temel | Ocak | Kayıt, internetsiz çalışma, 14 günlük protokol, bildirim, ses, kalibrasyon | Tamamlandı |
-| 3. Görevler | Şubat – Mart | Dört görev ve eşit zorlukta uyaran setleri | Tamamlandı |
-| 4. Panel ve rapor | Mart – Nisan | Katılımcı listesi, rapor, PDF, dışa aktarım | Tamamlandı |
-| 5. Analiz ve doğrulama | Nisan | Analiz paketi, zamanlama doğrulaması, uçtan uca test | Devam ediyor (telefonlarda son deneme ve mağaza test sürümleri kaldı) |
-| 6. Teslim | Mayıs | Bitirme raporu, sunum | Planlandı |
-
-Tüm ayrıntılar tasarım belgesindedir: [docs/superpowers/specs/2026-12-12-arastirma-surumu-design.md](docs/superpowers/specs/2026-12-12-arastirma-surumu-design.md)
+Doktor ya da araştırmacı panelde öğrenme eğrisini ve tepki süresi değişkenliğini görür, PDF indirir. Görseldeki katılımcı simüledir.
 
 ## Mimari
 
@@ -63,29 +35,48 @@ Doktorun tarayıcısı   HTTPS    |           |                 |
 +-------------------+
 ```
 
-Klasör yapısı:
+**Gizlilik:** Ad, T.C. kimlik numarası, telefon, e-posta, fotoğraf ve konum toplanmaz; her katılımcıya rastgele bir kod verilir. Kod ile kimliği eşleştiren liste bu sistemin dışında tutulur. Uygulama üçüncü taraf yapay zekâ, analitik ya da reklam servisi kullanmaz. Bu repoda katılımcı verisi yoktur.
 
+## Üç zor karar
+
+1. **İlk prototipi bırakıp baştan başlamak.** [Eski prototip](https://github.com/sudekazan/demans_on_teshis) okuma ve rakam bilgisi gerektiriyor, üçüncü taraf bir yapay zekâ servisi kullanıyordu.
+2. **Tepki süresini kareden dokunuşa ölçmek.** Süre, uyaranın çizildiği karede başlar, parmak ekrana değince biter. İki telefonda yavaş çekim videoyla sınandı; sapmanın standart sapması 10,5 ms (Samsung) ve 5,2 ms (iPhone) çıktı ([ayrıntı](docs/validation/rt-slow-motion.md)).
+3. **Risk yorumu yapmamak.** Klinik doğrulama ve referans değer yok. Rapor bu yüzden yalnızca ölçümü gösterir, eşik ya da yorum içermez.
+
+## Kurulum
+
+| Parça | Klasör | Kılavuz |
+|---|---|---|
+| Mobil uygulama (Flutter) | `mobile/` | [mobile/README.md](mobile/README.md) |
+| Sunucu, panel, analiz (Python 3.12) | `server/` | [server/README.md](server/README.md) |
+| Yayın kurulumu | `deploy/` | [deploy/KURULUM.md](deploy/KURULUM.md) |
+| Mağaza test sürümleri | `docs/` | [docs/MAGAZA.md](docs/MAGAZA.md) |
+
+## Testler
+
+```bash
+cd server && pytest          # PostgreSQL gerekir
+cd mobile && flutter test    # internetsiz çalışır
 ```
-mobile/    Flutter uygulaması (kurulum ve çalıştırma: mobile/README.md)
-server/    Python sunucu, panel ve analiz paketi
-deploy/    sunucu kurulum dosyaları
-docs/      tasarım belgeleri, planlar, doğrulama sonuçları, mağaza ve demo kılavuzu
-```
 
-Sunucu kurulumu [deploy/KURULUM.md](deploy/KURULUM.md), mobil uygulama [mobile/README.md](mobile/README.md) dosyasındadır. Mağaza test sürümleri [docs/MAGAZA.md](docs/MAGAZA.md), sunum sırası [docs/DEMO.md](docs/DEMO.md) dosyasındadır.
+27 Aralık 2026'da GitHub'da 424 sunucu testi geçti. Sunucu testleri her gönderimde, mobil ve uçtan uca testler ilgili kod değişince GitHub'da yeniden çalışır. Uçtan uca test, uygulamanın veri katmanını gerçek sunucuya bağlar.
 
-## Gizlilik ilkeleri
+Analiz kodu 2.000 simüle çalışmayla sınandı: gruplar arasına konan farkı %87,4 oranında buldu, fark yokken %3,9 oranında yanlışlıkla "var" dedi ([ayrıntı](docs/validation/analysis-simulation.md)).
 
-- Ad, T.C. kimlik numarası, telefon, e-posta, fotoğraf ve konum **toplanmaz**. Her katılımcıya rastgele bir kod verilir.
-- Kod ile kimliği eşleştiren liste sistemin ve bu reponun dışında, danışman sorumluluğunda tutulur.
-- Veriler Türkiye'deki bir sunucuda saklanır, aktarım HTTPS ile şifrelenir.
-- Üçüncü taraf yapay zekâ, analitik ya da reklam servisi kullanılmaz.
-- Bu repoda hiçbir katılımcı verisi bulunmaz.
-- Toplanan her bilgi uygulamanın [gizlilik sayfasında](https://hatirla.sudenurkazan.com.tr/gizlilik) yazar.
+## Bilinen sınırlar
 
-## Eski prototip
+- Katılımcılarla çalışma yapılmaz; panelde ve sunumda örnek ve simüle veri gösterilir.
+- Simülasyon analiz kodunun doğru çalıştığını gösterir, uygulamanın hastaları ayırt ettiğini göstermez.
+- Ölçülen süreler gerçekte olandan ortalama 75–90 ms uzundur. Fark telefona göre değiştiği için analizde telefon modeli hesaba katılmalıdır.
+- Ses düzeyi, gün ışığı ve büyük yazı gibi [elle bakılacak maddeler](docs/validation/accessibility.md) gerçek telefonda henüz denenmedi.
 
-Projenin ilk prototipi [sudekazan/demans_on_teshis](https://github.com/sudekazan/demans_on_teshis) reposunda arşivlenmiştir. O prototip okuma ve rakam bilgisi gerektiren görevler ve üçüncü taraf bir yapay zekâ servisi kullandığı için bırakılmış, Hatırla bu tasarıma göre baştan geliştirilmektedir.
+## Geliştirme yöntemi
+
+Bu proje yapay zekâ aracı Claude ile geliştirildi. 29 Aralık 2026'da 111 commit'in 109'unda yazar "Claude"dur.
+
+- **Kararlar:** Tasarım taslaklarını Claude yazdı, Sudenur Kazan okuyup onayladı. Uygulamanın adını ve yönergelerin yapay sesle bir kez üretilmesini Sudenur seçti.
+- **Aracın yazdığı:** Kodun, testlerin ve belgelerin neredeyse tamamı. Sesli yönergeleri Sudenur kendi bilgisayarında üretti.
+- **Doğrulama:** Otomatik testler, gerçek sunucuyla uçtan uca test, tepki süresi için iki telefonda yavaş çekim ve analiz için simülasyon.
 
 ## Lisans
 
