@@ -43,6 +43,8 @@ Doktorun tarayıcısı   HTTPS    |           |                 |
 2. **Tepki süresini kareden dokunuşa ölçmek.** Süre, uyaranın çizildiği karede başlar, parmak ekrana değince biter. İki telefonda yavaş çekim videoyla sınandı; sapmanın standart sapması 10,5 ms (Samsung) ve 5,2 ms (iPhone) çıktı ([ayrıntı](docs/validation/rt-slow-motion.md)).
 3. **Risk yorumu yapmamak.** Klinik doğrulama ve referans değer yok. Rapor bu yüzden yalnızca ölçümü gösterir, eşik ya da yorum içermez.
 
+Beş kararın kısa gerekçeleri: [docs/kararlar](docs/kararlar/README.md).
+
 ## Kurulum
 
 | Parça | Klasör | Kılavuz |
