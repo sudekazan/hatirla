@@ -29,7 +29,8 @@ python -m app.cli delete-demo
 `analysis/` paketindeki komutlar sunucuda değil, geliştirme bilgisayarında çalışır; kitaplıkları sunucu imajında yoktur. Kurulum (`server/` klasöründe, sanal ortam açıkken):
 
 ```bash
-pip install -e '.[analysis]'
+pip install --require-hashes -r requirements-dev.txt
+pip install --no-deps -e .
 ```
 
 Panelden indirilen dışa aktarımı incelemek için (`--demo`: yalnızca örnek katılımcılar; bu seçenek yoksa örnekler dışarıda kalır):
@@ -82,7 +83,8 @@ Bu parola yalnızca yerel test veritabanı içindir.
 cd server
 python3 -m venv .venv
 . .venv/bin/activate
-pip install -e '.[dev]'
+pip install --require-hashes -r requirements-dev.txt
+pip install --no-deps -e .
 ```
 
 PDF raporu için Pango kitaplıkları ve DejaVu yazı tipi gerekir (Docker imajında hazırdır):
@@ -92,6 +94,17 @@ sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0
 ```
 
 Mac'te: `brew install pango`.
+
+### Paket sürümleri
+
+`pyproject.toml` en düşük sürümleri, kilit dosyaları ise kurulacak kesin sürümleri yazar. Docker imajı `requirements.txt`, testler ve geliştirme ortamı `requirements-dev.txt` kullanır. Paket eklenince ya da sürümler yenilenecekse ([uv](https://docs.astral.sh/uv/) gerekir):
+
+```bash
+uv pip compile pyproject.toml --upgrade --universal --python-version 3.12 --generate-hashes -o requirements.txt
+uv pip compile pyproject.toml --upgrade --extra dev -c requirements.txt --universal --python-version 3.12 --generate-hashes -o requirements-dev.txt
+```
+
+Analiz sonucu etkilenebileceği için yenilemeden sonra testler çalıştırılır.
 
 ### 3. Testleri çalıştır
 
